@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { pic, ROOMS, SPRITES } from './art'
-import { Bagful, Coin, Glyph, Switches } from './bits'
+import { pic, SPRITES } from './art'
+import { Bagful, Coin, FLAME, Glyph, Switches } from './bits'
 import { LEVELS } from './engine/levels'
-import { buy, current, onSale, PACKS, refresh, start, waiting, win, type Bag, type Meta } from './engine/meta'
+import { buy, current, giftReady, HOME, inside, onSale, placed, PACKS, refresh, start, waiting, win, type Bag, type Meta } from './engine/meta'
 import { WORLDS } from './engine/worlds'
 import { motionOf, party, setMotion, sparkle } from './fx'
 import { Install } from './Install'
-import { dong, MapPage, PassPage, ShopPage, TaskPage } from './Pages'
+import { dong, HomePage, MapPage, MiuRoom, PassPage, ShopPage, TaskPage } from './Pages'
 import { Panel } from './Panel'
 import { fresh, Play, RUN, type Run } from './Play'
 import { play } from './sound'
@@ -17,7 +17,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMo
 const loadMeta = (): Meta => { try { return refresh({ ...start(), ...JSON.parse(localStorage.getItem(META)!) }, today()) } catch { return refresh(start(), today()) } }
 /** ván dở: chỉ giữ nếu đang chơi, và đúng số món của màn hiện tại */
 const loadRun = (): Run | null => { try { const r = JSON.parse(localStorage.getItem(RUN)!) as Run; return r.game.status !== 'won' && r.game.taps > 0 && LEVELS[r.level].items === r.game.board.items.length ? r : null } catch { return null } }
-type Tab = 'shop' | 'tasks' | 'home' | 'pass' | 'map'
+type Tab = 'shop' | 'tasks' | 'home' | 'pass' | 'map' | 'deco'
 
 export function App() {
   const [meta, setMetaRaw] = useState(loadMeta)
@@ -42,29 +42,31 @@ export function App() {
   const next = () => { if (!run) return; const from = run.level; if (from >= LEVELS.length - 1) { home(); return } enter(from + 1) }
   const world = run ? LEVELS[run.level].world : LEVELS[now].world, hello = run && !meta.seen.includes(`w${world}`)
   const watch = (then: () => void) => (meta.noAds ? then() : setAd({ left: 3, then }))
-  const pay = () => { const id = cart!; setCart(null); setMeta((m) => buy(m, id)); gift(PACKS[id].bag); if (PACKS[id].premium) party() }
-  const red = waiting(meta), scene = LEVELS[now].room
+  const pay = () => { const id = cart!, bag = inside(meta, id); setCart(null); setMeta((m) => buy(m, id)); gift(bag); if (PACKS[id].premium) party() }
+  const red = waiting(meta), next2 = HOME.find((_, i) => !meta.home[i])
   const purse = <div className="purse"><button onClick={() => (run ? setShop(true) : setTab('shop'))} aria-label={`${meta.coins} xu, mở cửa hàng`}><Coin n={meta.coins} /><em>+</em></button>
-    <span><Bagful bag={{ hints: meta.hints, chests: meta.chests }} small /></span></div>
+    <span><Bagful bag={{ magnets: meta.magnets, chests: meta.chests }} small /></span></div>
 
   return <>
     {run ? <Play key={run.level} initial={run} meta={meta} setMeta={setMeta} busy={!!(hello || cart || got || ad || shop)} onHome={home} onNext={next} onBuy={setCart} onShop={() => setShop(true)} onAd={watch}
       onWon={(r) => setMeta((m) => win(m, { level: r.level, rescues: r.game.rescues, items: r.game.board.items.length, bins: r.game.done.length, hard: LEVELS[r.level].hard }))} />
     : <main className={`lobby on-${tab}`}>
-      <img className="view" src={ROOMS(scene.art)} alt="" />
+      {tab !== 'deco' && <div className="view"><MiuRoom meta={meta} /></div>}
       <div className="top">{purse}<button className="round" aria-label="Cài đặt" onClick={() => setSet(true)}><Glyph d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5" /></button></div>
       {tab === 'home' && <div className="front">
         <h1 className="logo"><span>Mèo</span><span>Dọn Nhà</span></h1>
+        <button className="side left low" onClick={() => setTab('deco')}><img src={SPRITES.lamp} alt="" />Phòng {placed(meta)}/{HOME.length}{next2 && meta.coins >= next2.price && <em>!</em>}</button>
         {onSale(meta, 'start') && <button className="side left" onClick={() => setCart('start')}><img src={pic('ruong')} alt="" />Khởi hành</button>}
         <button className="side right" onClick={() => setMeta((m) => ({ ...m, seen: m.seen.filter((x) => x !== 'story') }))}><img src={SPRITES.books} alt="" />Chuyện kể</button>
-        <img className="miu" src={pic('meo-chao')} alt="" />
+        {meta.streak > 1 && <div className="flame"><Glyph d={FLAME} />Chuỗi thắng {meta.streak}</div>}
         <button className={`go ${LEVELS[now].hard ? 'hard' : ''}`} onClick={() => enter(now)}><small>{WORLDS[LEVELS[now].world].name}{LEVELS[now].hard ? ' · Màn khó' : ''}</small><b>{loadRun()?.level === now ? 'Chơi tiếp' : `Màn ${now + 1}`}</b><span>{LEVELS[now].name}</span></button>
       </div>}
+      {tab === 'deco' && <HomePage meta={meta} set={setMeta} onGot={gift} onPoor={() => setTab('shop')} />}
       {tab === 'map' && <MapPage meta={meta} onPlay={enter} />}
       {tab === 'tasks' && <TaskPage meta={meta} set={setMeta} onGot={gift} />}
       {tab === 'pass' && <PassPage meta={meta} set={setMeta} onGot={gift} onBuy={setCart} />}
       {tab === 'shop' && <ShopPage meta={meta} set={setMeta} onGot={gift} onBuy={setCart} />}
-      <nav className="tabs" aria-label="Các mục">{([['shop', 'Tiệm', SPRITES.gift, 0], ['tasks', 'Việc', SPRITES.clock, red.tasks], ['home', 'Nhà', pic('meo-chao'), 0], ['pass', 'Mùa', pic('sao'), red.pass], ['map', 'Bản đồ', SPRITES.globe, 0]] as [Tab, string, string, number][]).map(([id, name, img, n]) =>
+      <nav className="tabs" aria-label="Các mục">{([['shop', 'Tiệm', SPRITES.gift, 0], ['tasks', 'Việc', SPRITES.clock, red.tasks + +giftReady(meta)], ['home', 'Nhà', pic('meo-chao'), 0], ['pass', 'Mùa', pic('sao'), red.pass], ['map', 'Bản đồ', SPRITES.globe, 0]] as [Tab, string, string, number][]).map(([id, name, img, n]) =>
         <button key={id} className={id} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}><span><img src={img} alt="" /></span>{name}{n > 0 && <em aria-label={`${n} quà chờ nhận`}>{n}</em>}</button>)}</nav>
     </main>}
 
@@ -75,7 +77,7 @@ export function App() {
     {cart && <Panel tone="la" band="bien" title={PACKS[cart].name} onClose={() => setCart(null)}>
       <div className="scene day sale"><img className="cat jump" src={pic(PACKS[cart].premium ? 'meo-vui' : 'ruong')} alt="" /></div>
       {PACKS[cart].premium ? <p>Mở cả hàng quà vàng của mùa này, nhận bù luôn các bậc đã qua.</p> : PACKS[cart].noAds && <p>Mọi phần thưởng cần xem quảng cáo đều nhận ngay.</p>}
-      {Object.keys(PACKS[cart].bag).length > 0 && <Bagful bag={PACKS[cart].bag} />}
+      {Object.keys(inside(meta, cart)).length > 0 && <Bagful bag={inside(meta, cart)} />}
       <button className="pill la big" onClick={pay}>{dong(PACKS[cart].price)}</button><small>Bản thử: không trừ tiền thật.</small></Panel>}
     {got && <div className="got" role="dialog" aria-modal="true" aria-label="Phần thưởng" onClick={() => setGot(null)}><i className="rays" /><b>Nhận được!</b>{Object.keys(got).length ? <Bagful bag={got} /> : <img src={pic('sao')} alt="" />}<button className="pill la big" autoFocus>Tuyệt quá</button></div>}
     {ad && <div className="ad" role="dialog" aria-label="Quảng cáo giả"><small>Quảng cáo (giả lập)</small><b>{ad.left}</b><p>Bản thật sẽ chiếu video ở đây</p></div>}

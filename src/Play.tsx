@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { canUndo, hint, stashTray, tap, TRAY_SIZE, undo, type Game, type Order } from './engine/game'
+import { canUndo, hint, magnetPicks, stashTray, tap, TRAY_SIZE, undo, type Game, type Order } from './engine/game'
 import { createLevel, LEVELS } from './engine/levels'
 import { KINDS, type Kind } from './engine/kinds'
 import { pic, THUMBS } from './art'
-import { Bagful, Coin, Glyph, Icon, Switches } from './bits'
-import { PACKS, PRICE, reward, use, type Meta } from './engine/meta'
+import { Bagful, Coin, FLAME, Glyph, Icon, MAGNET, Switches } from './bits'
+import { adLeft, chestPrice, pity, keepStreak, lose, PACKS, PRICE, saving, reward, use, type Meta } from './engine/meta'
 import { Panel } from './Panel'
 import { calm, cheer, flow, GULP, HOORAY, JOLT, mount, party, PRESENT, puff, ring, setMotion, motionOf, shout, sparkle, trail, wobble, type Ribbon } from './fx'
 import { Hand, type Gesture } from './Hand'
@@ -69,6 +69,7 @@ export interface PlayProps { initial: Run; meta: Meta; setMeta(f: (m: Meta) => M
 export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onShop, onAd, busy }: PlayProps) {
   const [s, setS] = useState(initial)
   const [quit, setQuit] = useState(false)
+  const pulling = useRef(false)
   const [prize, setPrize] = useState<ReturnType<typeof reward> | null>(null)
   const [glow, setGlow] = useState<number | null>(null)
   const [blocked, setBlocked] = useState<{ id: number; by: number[]; n: number } | null>(null)
@@ -154,10 +155,10 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
   const risky = (key: string, run: () => void) => { if (game.taps < 5 || game.status !== 'playing' || sure === key) { setSure(null); run() } else setSure(key) }
   const act = (g: Game) => { setS((v) => ({ ...v, game: g })); setGlow(null); setMsg('') }
 
-  const onTap = useCallback((id: number) => {
+  const onTap = useCallback((id: number, force = false) => {
     const { game: g, meta: { mute } } = live.current, total = g.done.length + g.queue.length + g.active.filter(Boolean).length
     const from = stage.current?.rect(id)
-    const { game: next, result } = tap(g, id)
+    const { game: next, result } = tap(g, id, force)
     const snd = (n: Parameters<typeof play>[0], step = 0) => { if (!mute) play(n, step) }
     if (result.type === 'ignored') return
     if (result.type === 'blocked') { snd('blocked'); setBlocked({ id, by: result.by, n: count.current++ }); setMsg('Món này đang bị đè, dọn món viền cam trước'); for (const b of result.by) { const p = stage.current!.spot(b); ring(p.x, p.y, 34, '#ff8a3d') } return }
@@ -283,7 +284,17 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
 
   /** bóng đèn: tốn một gợi ý, hết thì đổi xu, hết cả xu thì mở cửa hàng */
   const askHint = () => { if (glow !== null) return; const m = use(meta, 'hint'); if (!m) { onShop(); return } setMeta(() => m); showHint() }
-  const openChest = () => { const m = use(meta, 'chest'); if (!m) { onShop(); return } setMeta(() => m); rescue() }
+  const openChest = () => { const m = use(meta, 'chest', game.rescues); if (!m) { onShop(); return } setMeta(() => m); rescue(); later(520, () => { const ids = magnetPicks(live.current.game); ids.forEach((id, i) => later(calm() ? i * 30 : i * 190, () => { const p = stage.current?.spot(id); if (p) ring(p.x, p.y, 46, '#ff6d8a'); onTap(id, true) })) }) }
+  /** hút ba món cho thùng thiếu nhiều nhất, lần lượt từng món để nhìn kịp */
+  const pull = () => {
+    const ids = magnetPicks(game), m = use(meta, 'magnet')
+    if (!ids.length || pulling.current) return
+    if (!m) { onShop(); return }
+    setMeta(() => m); pulling.current = true
+    ids.forEach((id, i) => later(calm() ? i * 30 : i * 190, () => { const p = stage.current?.spot(id); if (p) ring(p.x, p.y, 46, '#ff6d8a'); onTap(id, true); if (i === ids.length - 1) pulling.current = false }))
+  }
+  /** thua hẳn: mất chuỗi, trừ khi trả xu giữ lại */
+  const giveUp = (then: () => void, keep = false) => { if (keep) { const m = keepStreak(meta, level); if (!m) { onShop(); return } setMeta(() => m) } else setMeta((m) => lose(m, level)); then() }
   // mất điện: quầng sáng đi theo ngón tay, và tự tìm tới món đang được chỉ
   const lamp = useRef<HTMLDivElement>(null), shine = (x: number, y: number) => { if (lamp.current) lamp.current.style.transform = `translate(${x}px,${y}px)` }
   useEffect(() => { if (LEVELS[level].dark) { const m = stage.current?.middle(); if (m) shine(m.x, m.y) } }, [level, game.board, top])
@@ -295,6 +306,7 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
         <h1 aria-label={`Màn ${level + 1}: ${where}`}>{level + 1}</h1>
         <div className="bar" ref={bar} role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={game.done.length} aria-label="Số thùng đã xong"><i style={{ width: `${(100 * shown.done) / total}%` }} /><span>{shown.done}/{total}</span></div>
         <button className="round hint" aria-label="Gợi ý" disabled={game.status !== 'playing'} onClick={askHint}><Glyph d="M9.500 18.500h5M10.500 21.500h3M8.600 14.800a6 6 0 1 1 6.800 0c-.6.5-.9 1-.9 1.700h-5c0-.7-.3-1.200-.9-1.700" /><em>{meta.hints || <Coin n={PRICE.hint} />}</em></button>
+        <button className="round mag" aria-label="Nam châm" disabled={game.status !== 'playing'} onClick={pull}><Glyph d={MAGNET} /><em>{meta.magnets || <Coin n={PRICE.magnet} />}</em></button>
         <button className="round" aria-label="Tạm nghỉ và cài đặt" onClick={() => { setSure(null); setMenu(true) }}><Glyph d="M9 6v12M15 6v12" /></button>
       </header>
 
@@ -334,6 +346,7 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
       crown={<div className="crown">{[2, 1, 3].map((i) => <span key={i} className={`s${i}`}><img src={pic('sao-mo')} alt="" />{i <= (prize?.stars ?? 3) && <img className="on" src={pic('sao')} alt="" />}</span>)}</div>}>
       <div className="scene day"><img className="photo" src={THUMBS(place.art)} alt="" /><img className="cat jump" src={pic('meo-vui')} alt="" /></div>
       <ul className="facts"><li><b>{game.board.items.length}</b>món đã cất</li><li><b>{time2(s.secs)}</b>thời gian</li><li><b>{total}</b>thùng đầy</li></ul>
+      {meta.streak > 1 && <div className="flame"><Glyph d={FLAME} />Chuỗi thắng {meta.streak}</div>}
       {prize && <Bagful bag={{ coins: prize.coins }} xp={prize.xp} />}
       <button className="pill la big" onClick={onNext}>{level === LEVELS.length - 1 ? 'Về nhà' : 'Đi tiếp'}</button>
       <div className="two">{!s.ad && prize && <button className="pill cam" onClick={() => onAd(() => { setS((v) => ({ ...v, ad: true })); setMeta((m) => ({ ...m, coins: m.coins + prize.coins })); setPrize({ ...prize, coins: prize.coins * 2 }) })}>Nhân đôi xu</button>}<button className="pill bien" onClick={onHome}>Màn chính</button></div>
@@ -342,24 +355,26 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
     {game.status === 'stuck' && !quit && <Panel tone="tim" band="bien" title="Khay đầy mất rồi!" wait={1000} onClose={() => setQuit(true)}>
       <div className="scene night"><img className="cat sway" src={pic('meo-buon')} alt="" /></div>
       <div className="held" aria-label="Những món đang kẹt trong khay">{game.tray.map((id) => <span key={id}><Icon kind={game.board.items[id].kind} /></span>)}</div>
-      <p>{total - game.done.length <= 3 ? `Chỉ còn ${total - game.done.length} thùng nữa thôi!` : `Đã đầy ${game.done.length}/${total} thùng.`} Cất 5 món này vào rương nhé?</p>
-      <button className="pill cam big" onClick={openChest}><img src={pic('ruong')} alt="" />Mở rương {chests ? <em>còn {meta.chests}</em> : <Coin n={PRICE.chest} />}</button>
-      {(!s.ad || canUndo(game)) && <div className="two">{!s.ad && <button className="pill bien" onClick={() => onAd(() => { setS((v) => ({ ...v, ad: true })); rescue() })}>Xem quảng cáo</button>}{canUndo(game) && <button className="pill bien" onClick={giveBack}>Hoàn tác</button>}</div>}
-      <button className="offer" onClick={() => onBuy('save')}><img src={pic('ruong')} alt="" /><span><b>{PACKS.save.name}</b><Bagful bag={PACKS.save.bag} small /></span><i className="tag">{PACKS.save.price.toLocaleString('vi-VN')}đ</i></button>
+      <p>{total - game.done.length <= 3 ? `Chỉ còn ${total - game.done.length} thùng nữa thôi!` : `Đã đầy ${game.done.length}/${total} thùng.`} Rương cất 5 món này và hút thêm 3 món nữa.</p>
+      {meta.streak > 1 && <div className="flame"><Glyph d={FLAME} />Đang có chuỗi thắng {meta.streak}</div>}
+      <button className="pill cam big" onClick={openChest}><img src={pic('ruong')} alt="" />Mở rương {chests ? <em>còn {meta.chests}</em> : <Coin n={chestPrice(game.rescues)} />}</button>
+      {((!s.ad && adLeft(meta) > 0) || canUndo(game)) && <div className="two">{!s.ad && adLeft(meta) > 0 && <button className="pill bien" onClick={() => onAd(() => { setS((v) => ({ ...v, ad: true })); setMeta((m) => ({ ...m, ads: m.ads + 1 })); rescue() })}>Quảng cáo ({adLeft(meta)})</button>}{canUndo(game) && <button className="pill bien" onClick={giveBack}>Hoàn tác</button>}</div>}
+      <button className="offer" onClick={() => onBuy('save')}><img src={pic('ruong')} alt="" /><span><b>{PACKS.save.name}</b><Bagful bag={PACKS.save.bag} small /><small>Rẻ hơn mua lẻ {saving(meta, 'save')}%</small></span><i className="tag">{PACKS.save.price.toLocaleString('vi-VN')}đ</i></button>
     </Panel>}
 
     {game.status === 'stuck' && quit && <Panel tone="tim" band="do" title="Chưa dọn xong">
       <div className="scene rain"><img className="photo" src={THUMBS(place.art)} alt="" /><img className="cat sway" src={pic('meo-buon')} alt="" /></div>
       <div className="bar wide"><i style={{ width: `${(100 * game.done.length) / total}%` }} /><span>{game.done.length}/{total} thùng</span></div>
-      <p>Nghỉ tay rồi thử lại, đồ sẽ được xếp kiểu khác.</p>
-      <button className="pill la big" onClick={() => begin(level, s.seed + 1)}>Thử lại</button>
-      <div className="two"><button className="pill bien" onClick={() => setQuit(false)}>Quay lại</button><button className="pill bien" onClick={onHome}>Màn chính</button></div>
+      {meta.streak > 0 ? <><div className="flame"><Glyph d={FLAME} />Sắp mất chuỗi thắng {meta.streak}</div><button className="pill cam" onClick={() => giveUp(() => begin(level, s.seed + 1), true)}>Giữ chuỗi, thử lại <Coin n={PRICE.streak} /></button></> : <p>Thử lại nhé, đồ sẽ được xếp kiểu khác.</p>}
+      {pity(meta, level) && <div className="note-gift"><img src={pic('meo-tra')} alt="" /><span>Bà gửi Miu một nam châm cho lần thử tới!</span></div>}
+      <button className="pill la big" onClick={() => giveUp(() => begin(level, s.seed + 1))}>Thử lại</button>
+      <div className="two"><button className="pill bien" onClick={() => setQuit(false)}>Quay lại</button><button className="pill bien" onClick={() => giveUp(() => { localStorage.removeItem(RUN); onHome() })}>Màn chính</button></div>
     </Panel>}
 
     {menu && <Panel tone="la" band="vang" title="Nghỉ một chút" onClose={close} crown={<img className="cat tea" src={pic('meo-tra')} alt="" />}>
       <Switches meta={meta} setMeta={setMeta} />
       <button className="pill la big" onClick={close}>Chơi tiếp</button>
-      <div className="two"><button className="pill cam" onClick={() => risky('xao', () => begin(level, s.seed + 1))}>{sure === 'xao' ? 'Chắc chưa?' : 'Xếp lại'}</button><button className="pill bien" onClick={onHome}>Màn chính</button></div>
+      <div className="two"><button className="pill cam" onClick={() => risky('xao', () => (game.taps ? giveUp : (f: () => void) => f())(() => begin(level, s.seed + 1)))}>{sure === 'xao' ? (meta.streak ? 'Mất chuỗi?' : 'Chắc chưa?') : 'Xếp lại'}</button><button className="pill bien" onClick={onHome}>Màn chính</button></div>
       {!full && game.status === 'playing' && <button className="text" onClick={() => { close(); stage.current?.overview() }}>Xem toàn cảnh</button>}
     </Panel>}
     {lesson && <Hand key={lesson === 'tap' ? `tap${aim}` : lesson} gesture={lesson}

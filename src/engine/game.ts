@@ -159,9 +159,10 @@ export function usefulItems(g: Game): number[] {
   return freeItems(g.board, new Set(g.gone)).filter((id) => slotFor(g, kindOf(g, id)) >= 0)
 }
 
-export function tap(g: Game, id: number): { game: Game; result: TapResult } {
+/** force: nam châm hút được cả món đang bị đè */
+export function tap(g: Game, id: number, force = false): { game: Game; result: TapResult } {
   if (g.status !== 'playing' || g.gone.includes(id) || !g.board.items[id]) return { game: g, result: { type: 'ignored' } }
-  const by = blockers(g.board, new Set(g.gone), id)
+  const by = force ? [] : blockers(g.board, new Set(g.gone), id)
   if (by.length) return { game: g, result: { type: 'blocked', by } }
 
   const slot = slotFor(g, kindOf(g, id))
@@ -175,6 +176,21 @@ export function tap(g: Game, id: number): { game: Game; result: TapResult } {
   }
   if (g.tray.length >= TRAY_SIZE) return { game: g, result: { type: 'full' } }
   return { game: settle({ ...next, tray: [...g.tray, id] }), result: { type: 'tray', index: g.tray.length } }
+}
+
+/** Nam châm: ba món cho thùng còn thiếu nhiều nhất, ưu tiên món bị vùi sâu vì đó là món khó tự lấy. */
+export function magnetPicks(g: Game): number[] {
+  const slots = g.active.filter((o): o is Order => !!o).sort((a, b) => b.need - b.got - (a.need - a.got))
+  if (g.status !== 'playing' || !slots.length) return []
+  const gone = new Set(g.gone), o = slots[0]
+  return g.board.items.filter((i) => i.kind === o.kind && !gone.has(i.id)).map((i) => ({ id: i.id, n: blockers(g.board, gone, i.id).length })).sort((a, b) => b.n - a.n).slice(0, Math.min(3, o.need - o.got)).map((x) => x.id)
+}
+
+/** Rương mua bằng xu hay lấy từ túi: cất khay rồi hút thêm ba món, để đã trả thì thật sự thoát được. Quảng cáo chỉ cất khay. */
+export function openChest(g: Game): Game {
+  let s = stashTray(g)
+  for (const id of magnetPicks(s)) s = tap(s, id, true).game
+  return s
 }
 
 /** Trả món vừa bỏ vào khay về chỗ cũ. */
