@@ -1,7 +1,7 @@
-import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { Fragment, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { KINDS } from './engine/kinds'
 import type { Room } from './engine/room'
-import { Shelf, RoomArt } from './RoomArt'
+import { Shelf, RoomArt, Wood } from './RoomArt'
 import { freeItems, type Game, type Item } from './engine/game'
 import { Shape } from './Shape'
 
@@ -15,6 +15,8 @@ const Piece = memo(({ item, state }: { item: Item; state: string }) =>
 
 /** Phần tường trên cùng của phòng được phép nằm khuất sau ngăn kéo và khay. */
 const CUT = 20
+/** Đồ vẽ đúng cỡ thật nên món bé khá nhỏ; cho phóng sâu để tìm. */
+const MAX_ZOOM = 3.2
 
 /** Chạm hụt sát mép vẫn tính vào món gần nhất, vì món mảnh như chìa khoá rất khó chạm trúng. */
 function near(target: Element, x: number, y: number) {
@@ -38,29 +40,29 @@ export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api,
   const [smooth, setSmooth] = useState(false)
   const [peek, setPeek] = useState<{ id: number; x: number; y: number } | null>(null)
   const before = useRef<View | null>(null)
-  const { width: W, height: H, items } = game.board
+  const { width: W, height: H, items, wood = [] } = game.board
 
   /** mức phóng vừa đủ thấy trọn phòng */
   const fit = (r: DOMRect) => Math.min(r.width / W, (r.height - top) / (H - CUT))
 
   const clamp = useCallback((v: View): View => {
     const r = el.current!.getBoundingClientRect()
-    const k = Math.min(1.8, Math.max(fit(r), v.k))
+    const k = Math.min(MAX_ZOOM, Math.max(fit(r), v.k))
     const lim = (p: number, view: number, size: number) => size <= view ? (view - size) / 2 : Math.min(0, Math.max(view - size, p))
     return { k, x: lim(v.x, r.width, W * k), y: top - CUT * k + lim(v.y - top + CUT * k, r.height - top, (H - CUT) * k) }
   }, [W, H, top])
 
   const about = useCallback((v: View, cx: number, cy: number, f: number): View => {
     const r = el.current!.getBoundingClientRect()
-    const k = Math.min(1.8, Math.max(fit(r), v.k * f))
+    const k = Math.min(MAX_ZOOM, Math.max(fit(r), v.k * f))
     return clamp({ k, x: cx - ((cx - v.x) * k) / v.k, y: cy - ((cy - v.y) * k) / v.k })
   }, [clamp, W, H, items])
 
   const home = useCallback((full: boolean) => {
     const r = el.current!.getBoundingClientRect()
-    // đồ to, dễ nhìn trước đã: phòng cao vừa màn hình, rộng hơn thì kéo ngang
-    const k = full ? fit(r) : Math.max(fit(r), Math.min(0.8, Math.max(0.5, (r.height - top) / (H - CUT))))
-    setView(clamp({ k, x: (r.width - W * k) / 2, y: top - CUT * k }))
+    // vào màn ở cỡ nhìn rõ món nhỏ, bắt đầu từ mép trên của phòng; muốn xem hết thì chụm lại
+    const k = full ? fit(r) : Math.max(fit(r), 0.92)
+    setView(clamp({ k, x: r.width / 2 - W * 0.48 * k, y: top - CUT * k }))
   }, [clamp, W, H, top])
 
   useLayoutEffect(() => { before.current = null; setSmooth(false); home(false) }, [home, game.board])
@@ -82,7 +84,7 @@ export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api,
       before.current ??= view
       const r = el.current!.getBoundingClientRect(), it = items[id]
       setSmooth(true)
-      setView((v) => { const k = Math.max(v.k, 0.8); return clamp({ k, x: r.width / 2 - it.x * k, y: (r.height + top) / 2 - it.y * k }) })
+      setView((v) => { const k = Math.max(v.k, Math.min(2, 34 / KINDS[it.kind].rx), 1.1); return clamp({ k, x: r.width / 2 - it.x * k, y: (r.height + top) / 2 - it.y * k }) })
     },
     // nhặt xong món được gợi ý thì trả khung hình về chỗ người chơi đang xem
     back: () => { const v = before.current; before.current = null; if (v) { setSmooth(true); setView(clamp(v)) } },
@@ -144,18 +146,19 @@ export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api,
 
   const gone = new Set(game.gone)
   const free = new Set(freeItems(game.board, gone))
+  const planks = (at: number) => wood.filter((w) => w.at === at).map((w) => <Wood key={`g${w.box}-${w.part}`} room={room} box={w.box} part={w.part} />)
   const lens = peek && { wx: (peek.x - view.x) / view.k, wy: (peek.y - view.y) / view.k }
   return (<>
     <svg ref={el} className="stage" role="group" aria-label="Căn phòng đang bừa" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       <g className={smooth ? 'cam smooth' : 'cam'} style={{ transform: `translate(${view.x}px,${view.y}px) scale(${view.k})` }}>
         <RoomArt room={room} width={W} />
         <Shelf room={room} width={W} done={game.done} total={orders} />
-        <g id="mon-do">{items.map((it) => gone.has(it.id) ? null :
-          <Piece key={it.id} item={it} state={(free.has(it.id) ? '' : 'under ') + (it.id === glow ? 'glow ' : '') + (it.id === shake ? 'shake ' : '') + (blockers.includes(it.id) ? 'over ' : '') + (it.id === peek?.id ? 'thin' : '')} />)}</g>
+        <g id="mon-do">{items.map((it, n) => <Fragment key={it.id}>{planks(n)}{gone.has(it.id) ? null :
+          <Piece item={it} state={(free.has(it.id) ? '' : 'under ') + (it.id === glow ? 'glow ' : '') + (it.id === shake ? 'shake ' : '') + (blockers.includes(it.id) ? 'over ' : '') + (it.id === peek?.id ? 'thin' : '')} />}</Fragment>)}{planks(items.length)}</g>
       </g>
     </svg>
     {peek && lens && <div className="lens" style={{ left: peek.x, top: peek.y < top + 190 ? peek.y + 130 : peek.y - 130 }} aria-hidden="true">
-      <svg viewBox={`${lens.wx - 80} ${lens.wy - 80} 160 160`}><rect x={lens.wx - 80} y={lens.wy - 80} width="160" height="160" fill={room.floor} /><use href="#mon-do" /></svg>
+      <svg viewBox={`${lens.wx - 45} ${lens.wy - 45} 90 90`}><rect x={lens.wx - 45} y={lens.wy - 45} width="90" height="90" fill={room.floor} /><use href="#mon-do" /></svg>
     </div>}
   </>)
 }

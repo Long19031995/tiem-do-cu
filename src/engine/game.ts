@@ -4,12 +4,16 @@ export const TRAY_SIZE = 5
 /** Món chỉ bị chặn khi phần bị che vượt mức này; chạm nhẹ mép thì vẫn nhấc được. */
 export const BLOCK_RATIO = 0.25
 
-export interface Item { id: number; kind: Kind; variant: number; x: number; y: number; rot: number; flip?: boolean }
+export interface Item { id: number; kind: Kind; variant: number; x: number; y: number; rot: number; flip?: boolean
+  /** chỗ đứng trong phòng; on là số thứ tự đồ gỗ, -1 là sàn */
+  spot?: { u: number; v: number; z: number; on: number } }
 export interface Order { id: number; kind: Kind; need: number; got: number }
 export type Status = 'playing' | 'won' | 'stuck'
 
 /** Dữ liệu không đổi trong một màn. items xếp từ dưới lên trên. */
-export interface Board { items: Item[]; width: number; height: number }
+export interface Board { items: Item[]; width: number; height: number
+  /** Đồ gỗ xen giữa các món: khối part của đồ gỗ box được vẽ ngay trước món thứ at. */
+  wood?: { box: number; part: number; at: number }[] }
 
 export interface Game {
   board: Board
