@@ -1,8 +1,8 @@
 import { KINDS, type Kind } from './kinds'
 
 export const TRAY_SIZE = 5
-/** Món chỉ bị chặn khi phần bị che vượt mức này; chạm nhẹ mép thì vẫn nhấc được. */
-export const BLOCK_RATIO = 0.25
+/** Món chỉ bị chặn khi phần bị che vượt mức này; đồ vẽ to nên còn thấy hơn nửa là nhấc được. */
+export const BLOCK_RATIO = 0.45
 
 export interface Item { id: number; kind: Kind; variant: number; x: number; y: number; rot: number; flip?: boolean
   /** chỗ đứng trong phòng; on là số thứ tự đồ gỗ, -1 là sàn */

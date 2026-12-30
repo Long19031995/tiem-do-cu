@@ -10,7 +10,7 @@ const spread = (...k: Kind[]) => board(...k.map((kind, i) => it_(kind, i * 300))
 
 describe('che khuất', () => {
   it('bị đè nhiều thì chặn và chỉ ra món đang đè; dọn món đó thì nhấc được', () => {
-    const b = board(it_('clock', 0), it_('book', 5))
+    const b = board(it_('clock', 0), it_('books', 5))
     expect(blockers(b, new Set(), 0)).toEqual([1])
     expect(blockers(b, new Set(), 1)).toEqual([])
     expect(blockers(b, new Set([1]), 0)).toEqual([])
@@ -19,7 +19,7 @@ describe('che khuất', () => {
     expect(blockers(board(it_('clock', 0), it_('clock', 72)), new Set(), 0)).toEqual([])
   })
   it('chạm món bị chặn không làm đổi trạng thái', () => {
-    const g = startGame(board(it_('clock', 0), it_('book', 0)), [order(0, 'clock', 1), order(1, 'book', 1)], 1)
+    const g = startGame(board(it_('clock', 0), it_('books', 0)), [order(0, 'clock', 1), order(1, 'books', 1)], 1)
     const r = tap(g, 0)
     expect(r.result).toEqual({ type: 'blocked', by: [1] })
     expect(r.game).toBe(g)
@@ -28,29 +28,29 @@ describe('che khuất', () => {
 
 describe('giỏ và khay', () => {
   it('món khớp vào giỏ, giỏ đầy thì thay giỏ mới và khay tự nhảy vào', () => {
-    let g = startGame(spread('book', 'clock', 'book'), [order(0, 'clock', 1), order(1, 'book', 2)], 1)
+    let g = startGame(spread('books', 'clock', 'books'), [order(0, 'clock', 1), order(1, 'books', 2)], 1)
     let r = tap(g, 0)
     expect(r.result).toEqual({ type: 'tray', index: 0 })
     r = tap(r.game, 1)
     expect(r.result).toMatchObject({ type: 'order', slot: 0, completed: true })
     expect(r.game.tray).toEqual([])
-    expect(r.game.active[0]).toMatchObject({ kind: 'book', got: 1 })
+    expect(r.game.active[0]).toMatchObject({ kind: 'books', got: 1 })
     g = tap(r.game, 2).game
     expect(g.status).toBe('won')
-    expect(g.done).toEqual(['clock', 'book'])
+    expect(g.done).toEqual(['clock', 'books'])
     expect(tap(g, 0).result.type).toBe('ignored')
     expect(hint(g)).toBeNull()
   })
   it('khay đầy chưa thua nếu còn món bỏ được vào giỏ', () => {
-    const b = spread('book', 'lamp', 'vase', 'hat', 'key', 'clock', 'bell')
-    let g = startGame(b, [order(0, 'clock', 1), order(1, 'bell', 1)], 1)
+    const b = spread('books', 'lamp', 'tulip', 'hat', 'duck', 'clock', 'gift')
+    let g = startGame(b, [order(0, 'clock', 1), order(1, 'gift', 1)], 1)
     for (let i = 0; i < 5; i++) g = tap(g, i).game
     expect(g.tray).toHaveLength(5)
     expect(g.status).toBe('playing')
     expect(tap(g, 6).result.type).toBe('full')
   })
   it('khay đầy và hết nước đi thì bí; hoàn tác hoặc cất khay để chơi tiếp', () => {
-    const b = board(...(['book', 'lamp', 'vase', 'hat', 'key'] as Kind[]).map((k, i) => it_(k, i * 300)), it_('clock', 3000), it_('bell', 3000))
+    const b = board(...(['books', 'lamp', 'tulip', 'hat', 'duck'] as Kind[]).map((k, i) => it_(k, i * 300)), it_('clock', 3000), it_('gift', 3000))
     let g = startGame(b, [order(0, 'clock', 1)], 1)
     for (let i = 0; i < 5; i++) g = tap(g, i).game
     expect(g.status).toBe('stuck')
@@ -66,37 +66,37 @@ describe('giỏ và khay', () => {
     expect(saved.rescues).toBe(1)
   })
   it('món cất trong tủ tự ra khi có ngăn cần', () => {
-    const b = board(it_('book', 0), it_('clock', 300), it_('clock', 600))
-    let g = tap(startGame(b, [order(0, 'clock', 2), order(1, 'book', 1)], 1), 0).game
+    const b = board(it_('books', 0), it_('clock', 300), it_('clock', 600))
+    let g = tap(startGame(b, [order(0, 'clock', 2), order(1, 'books', 1)], 1), 0).game
     g = stashTray(g)
     g = tap(tap(g, 1).game, 2).game
     expect(g.store).toEqual([])
     expect(g.status).toBe('won')
   })
   it('không hoàn tác khi món vừa nhặt đã vào giỏ', () => {
-    const g = startGame(spread('book', 'clock', 'clock'), [order(0, 'clock', 2)], 1)
+    const g = startGame(spread('books', 'clock', 'clock'), [order(0, 'clock', 2)], 1)
     expect(canUndo(tap(tap(g, 0).game, 1).game)).toBe(false)
   })
 })
 
 describe('chọn ngăn mới', () => {
   it('không mở hai ngăn cùng loại khi còn loại khác', () => {
-    const g = startGame(spread('clock', 'book', 'book', 'hat'), [order(0, 'clock', 1), order(1, 'book', 1), order(2, 'book', 1), order(3, 'hat', 1)], 2)
-    expect(tap(g, 0).game.active.map((o) => o?.kind)).toEqual(['hat', 'book'])
+    const g = startGame(spread('clock', 'books', 'books', 'hat'), [order(0, 'clock', 1), order(1, 'books', 1), order(2, 'books', 1), order(3, 'hat', 1)], 2)
+    expect(tap(g, 0).game.active.map((o) => o?.kind)).toEqual(['hat', 'books'])
   })
 })
 
 describe('gợi ý', () => {
   it('ưu tiên giỏ sắp đầy', () => {
-    const g = startGame(spread('book', 'clock'), [order(0, 'book', 3), order(1, 'clock', 1)], 2)
+    const g = startGame(spread('books', 'clock'), [order(0, 'books', 3), order(1, 'clock', 1)], 2)
     expect(hint(g)).toBe(1)
   })
   it('chỉ món đang đè lên món cần tìm', () => {
-    const g = startGame(board(it_('clock', 0), it_('book', 0), it_('vase', 900)), [order(0, 'clock', 1)], 1)
+    const g = startGame(board(it_('clock', 0), it_('books', 0), it_('tulip', 900)), [order(0, 'clock', 1)], 1)
     expect(hint(g)).toBe(1)
   })
   it('máy chơi dừng lại khi hết đường', () => {
-    const g = startGame(spread('book'), [order(0, 'clock', 1)], 1)
+    const g = startGame(spread('books'), [order(0, 'clock', 1)], 1)
     expect(autoplay(tap(g, 0).game).status).toBe('stuck')
   })
 })

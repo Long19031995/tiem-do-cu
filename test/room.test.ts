@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { createLevel, LEVELS, MAX_HIDDEN } from '../src/engine/levels'
-import { KINDS } from '../src/engine/kinds'
+import { KINDS, touches } from '../src/engine/kinds'
 import { fits, hiddenBy, inFront, paintOrder, partsOf, project, solidOf, type Room } from '../src/engine/room'
 
 /** phòng thử: một tủ đặc, một bàn có chân */
-const room: Room = { ...LEVELS[0].room, boxes: [{ u: 0, v: 14, w: 96, d: 200, h: 128, look: 'wood' }, { u: 170, v: 150, w: 170, d: 130, h: 84, look: 'pale', legs: true }] }
+const room: Room = { ...LEVELS[0].room, boxes: [{ u: 0, v: 14, w: 96, d: 200, h: 128 }, { u: 170, v: 150, w: 210, d: 170, h: 120, legs: true }] }
 
 describe('phối cảnh phòng', () => {
   it('chiếu song song: cùng một cạnh thì xa gần đều dài như nhau', () => {
@@ -12,7 +12,7 @@ describe('phối cảnh phòng', () => {
     expect(len(0)).toBeCloseTo(len(600))
   })
   it('món đứng được trên mặt tủ và chui được xuống gầm bàn, nhưng không thò mép, không đâm vào đồ gỗ', () => {
-    const cup = KINDS.cup, [tu, ban] = room.boxes
+    const cup = KINDS.duck, [tu, ban] = room.boxes
     const at = (u: number, v: number, z: number, on: number) => fits(room, solidOf(cup, u, v, z), on)
     expect(at(tu.u + tu.w / 2, tu.v + tu.d / 2, tu.h, 0)).toBe(true)
     expect(at(tu.u + tu.w, tu.v + tu.d / 2, tu.h, 0)).toBe(false)
@@ -23,7 +23,7 @@ describe('phối cảnh phòng', () => {
     expect(fits({ ...room, boxes: [{ ...tu, bare: true }] }, solidOf(cup, 48, 100, tu.h), 0)).toBe(false)
   })
   it('trước sau đúng: món trước bàn che bàn, món sau bàn bị bàn che, món dưới gầm nằm sau mặt bàn', () => {
-    const b = room.boxes[1], parts = partsOf(b), mat = parts[4], cup = KINDS.cup
+    const b = room.boxes[1], parts = partsOf(b), mat = parts[4], cup = KINDS.duck
     const mid = b.u + b.w / 2
     expect(inFront(solidOf(cup, mid, b.v + b.d + 40, 0), mat)).toBe(true)
     expect(inFront(solidOf(cup, mid, b.v - 40, 0), mat)).toBe(false)
@@ -46,25 +46,22 @@ describe('phối cảnh phòng', () => {
     LEVELS.forEach((l, i) => expect(createLevel(i, 3).board.wood).toHaveLength(l.room.boxes.flatMap(partsOf).length))
   })
   it('kệ nhiều tầng: món nằm được ở tầng giữa, không chạm tầng trên; tấm trên vẽ sau món bên dưới', () => {
-    const shelf = (h: number) => ({ u: 0, v: 0, w: 200, d: 60, h, z: h - 9, look: 'wood' as const })
-    const r: Room = { ...room, boxes: [shelf(12), shelf(92)] }, lamp = solidOf(KINDS.lamp, 100, 30, 12)
+    const shelf = (h: number) => ({ u: 0, v: 0, w: 200, d: 90, h, z: h - 9 })
+    const r: Room = { ...room, boxes: [shelf(12), shelf(192)] }, lamp = solidOf(KINDS.lamp, 100, 40, 12)
     expect(fits(r, lamp, 0)).toBe(true)
     expect(fits({ ...r, boxes: [shelf(12), shelf(60)] }, lamp, 0)).toBe(false)
     expect(inFront(partsOf(r.boxes[1])[0], lamp)).toBe(true)
   })
-  it('ba màn khác nhau về bố cục: tỉ lệ khung, số tầng, chủ đề', () => {
-    const shape = LEVELS.map((l) => l.width / l.height)
-    expect(shape[1]).toBeGreaterThan(1.1); expect(shape[2]).toBeLessThan(0.7)
-    expect(new Set(LEVELS.map((l) => l.room.theme)).size).toBe(LEVELS.length)
-    LEVELS.slice(1).forEach((l) => expect(new Set(l.room.boxes.filter((b) => !b.bare).map((b) => b.h)).size).toBeGreaterThan(4))
+  it('ba màn khác nhau về bố cục, và đồ gỗ to hơn đồ vật', () => {
+    expect(new Set(LEVELS.map((l) => l.room.art)).size).toBe(LEVELS.length)
+    expect(new Set(LEVELS.map((l) => l.room.boxes.map((b) => b.h).join())).size).toBe(LEVELS.length)
+    LEVELS.forEach((l) => expect(Math.max(...l.room.boxes.map((b) => b.w))).toBeGreaterThan(KINDS.duck.w * 2))
   })
-  it('món to món nhỏ đúng tỉ lệ ngoài đời, và đồ gỗ lúc nào cũng to hơn đồ vật', () => {
-    const big = (k: keyof typeof KINDS) => KINDS[k].rx * KINDS[k].ry
-    expect(big('radio')).toBeGreaterThan(big('clock'))
-    expect(big('clock')).toBeGreaterThan(big('cup'))
-    expect(big('cup')).toBeGreaterThan(big('key'))
-    // bàn nào cũng dài hơn bốn cái tách trà xếp hàng
-    LEVELS.forEach((l) => l.room.boxes.filter((b) => b.legs).forEach((b) => expect(b.w).toBeGreaterThan(KINDS.cup.rx * 2 * 4)))
+  it('chạm vào khoảng trống quanh món thì không tính, kể cả khi món bị lật', () => {
+    expect(touches('duck', 0, 0)).toBe(true); expect(touches('duck', 999, 0)).toBe(false)
+    const k = KINDS.kettle, x = -k.rx * 0.9, y = k.ry * 0.9
+    expect(touches('kettle', x, y)).toBe(false); expect(touches('kettle', x, -k.ry * 0.07)).toBe(true)
+    expect(touches('kettle', -x, -k.ry * 0.07, true)).toBe(true)
   })
   it('đồ được bày cả trên mặt tủ lẫn dưới sàn; không món nào xoay nghiêng làm sai góc nhìn', () => {
     LEVELS.forEach((_, i) => { for (let seed = 1; seed <= 10; seed++) {

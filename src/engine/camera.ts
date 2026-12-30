@@ -34,7 +34,9 @@ export class Camera {
 
   private range(k: number) {
     const f = this.frame, lim = (view: number, size: number): [number, number] => (size <= view ? [(view - size) / 2, (view - size) / 2] : [view - size, 0])
-    const [x0, x1] = lim(f.w, f.W * k), [y0, y1] = lim(f.h - f.top, (f.H - f.cut) * k), shift = f.top - f.cut * k
+    const [x0, x1] = lim(f.w, f.W * k), room = (f.H - f.cut) * k, seen = f.h - f.top, shift = f.top - f.cut * k
+    // phòng thấp hơn khung nhìn thì bám đáy, phần dư phía trên là tường
+    const [y0, y1] = room <= seen ? [seen - room, seen - room] : [seen - room, 0]
     return { x0, x1, y0: y0 + shift, y1: y1 + shift }
   }
   clamp(v: View): View {

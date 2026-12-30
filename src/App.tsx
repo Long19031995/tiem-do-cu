@@ -2,26 +2,31 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { canUndo, hint, stashTray, tap, TRAY_SIZE, undo, type Game, type Order } from './engine/game'
 import { createLevel, LEVELS } from './engine/levels'
 import { KINDS, type Kind } from './engine/kinds'
-import { Crate, CratePaints } from './Crate'
+import { pic, SPRITES, THUMBS } from './art'
+import { Panel } from './Panel'
 import { Install } from './Install'
 import { calm, cheer, flow, GULP, HOORAY, JOLT, mount, party, PRESENT, puff, ring, setMotion, motionOf, shout, sparkle, trail, wobble, type Ribbon } from './fx'
 import { Hand, type Gesture } from './Hand'
-import { colorOf, Icon, Paints } from './Shape'
 import { after as later, start, stop, time, type System } from './loop'
 import { play } from './sound'
 import { Stage, type StageApi } from './Stage'
 
-const KEY = 'tiem-do-cu-demo-v9'
-interface Save { level: number; seed: number; game: Game; secs: number; mute: boolean; noHint?: boolean; calm?: boolean }
+const KEY = 'tiem-do-cu-demo-v10'
+interface Save { level: number; seed: number; game: Game; secs: number; mute: boolean; noHint?: boolean; calm?: boolean; stars?: number[] }
 interface Hot { ready?(f: (d: { save?: Save }) => void): void; snapshot?(f: () => { save: Save }): void; data?: { save?: Save } }
 const hot = () => (window as unknown as { claude?: { hot?: Hot } }).claude?.hot
 
-const fresh = (level: number, seed: number, mute = false, noHint = false, still?: boolean): Save => ({ level, seed, game: createLevel(level, seed), secs: 0, mute, noHint, calm: still })
+const fresh = (level: number, seed: number, mute = false, noHint = false, still?: boolean, stars: number[] = []): Save => ({ level, seed, game: createLevel(level, seed), secs: 0, mute, noHint, calm: still, stars })
 export function load(): Save {
   try { const s = JSON.parse(localStorage.getItem(KEY)!) as Save; if (s.game.board.items.length && LEVELS[s.level]) return s } catch { /* chưa có bản lưu */ }
   return fresh(0, 3)
 }
-const clock = (s: number) => `${Math.floor(s / 60)} phút ${s % 60} giây`
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+/** 3 sao nếu không phải cất khay, mỗi lần cất bớt một sao */
+const starsOf = (g: Game) => Math.max(1, 3 - g.rescues)
+export const Icon = ({ kind }: { kind: Kind }) => <img className="icon" src={SPRITES[kind]} alt="" draggable={false} />
+const COLORS = ['xanh', 'hong', 'vang']
+const Stars = ({ n }: { n: number }) => <span className="stars" role="img" aria-label={`${n} trên 3 sao`}>{[1, 2, 3].map((i) => <img key={i} src={pic(i <= n ? 'sao' : 'sao-mo')} alt="" />)}</span>
 const Glyph = ({ d }: { d: string }) => <svg className="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
 interface Fly { key: number; kind: Kind; variant: number; from: DOMRect; to: DOMRect; end: number; ms: number; land?(x: number, y: number): void }
 /** thời gian một món bay; style.css dùng cùng số này để khay đợi món tới */
@@ -39,7 +44,7 @@ function Flyer({ f, end }: { f: Fly; end(): void }) {
     const p1 = { x: a.x + side, y: a.y + dy * 0.22 - 46 }, p2 = { x: b.x + side * 0.35, y: b.y + (dy < 0 ? -Math.min(74, far * 0.2) : -far * 0.3) }
     const at = (t: number) => { const u = 1 - t, k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; return { x: k[0] * a.x + k[1] * p1.x + k[2] * p2.x + k[3] * b.x, y: k[0] * a.y + k[1] * p1.y + k[2] * p2.y + k[3] * b.y } }
     el.style.width = el.style.height = `${s}px`
-    const tail: Ribbon = { c: colorOf(f.kind, f.variant), w: Math.max(13, Math.min(30, s * 0.42)), pts: [] }
+    const tail: Ribbon = { c: KINDS[f.kind].color, w: Math.max(13, Math.min(30, s * 0.42)), pts: [] }
     const t0 = time(), ms = calm() ? 1 : f.ms, WIND = 0.2
     // món nhỏ thì phồng lên giữa đường; món đang được phóng to sẵn thì không phồng thêm
     const swell = Math.max(0, Math.min(0.42, 96 / s - 0.75))
@@ -59,7 +64,7 @@ function Flyer({ f, end }: { f: Fly; end(): void }) {
     draw(); start(system)
     return () => stop(system)
   }, [])
-  return <div className="flyer" ref={ref}><Icon kind={f.kind} variant={f.variant} /></div>
+  return <div className="flyer" ref={ref}><Icon kind={f.kind} /></div>
 }
 
 /** Người chơi đã tự làm được động tác nào thì bàn tay thôi chỉ động tác đó. */
@@ -74,26 +79,26 @@ export function App({ initial }: { initial: Save }) {
   const [fly, setFly] = useState<Fly[]>([])
   const [menu, setMenu] = useState(false)
   const [full, setFull] = useState(true)
+  const [title, setTitle] = useState(true)
   const [name, setName] = useState<{ id: number; n: number } | null>(null)
   const [top, setTop] = useState(0)
   const hud = useRef<HTMLDivElement>(null), room = useRef<HTMLDivElement>(null), touched = useRef(Date.now())
   const [stamp, setStamp] = useState<{ slot: number; n: number } | null>(null)
   const [knows, setKnows] = useState(known)
   const learn = useCallback((g: Gesture) => setKnows((k) => { if (k[g]) return k; const n = { ...k, [g]: true }; try { localStorage.setItem(KNOWN, JSON.stringify(n)) } catch { /* không lưu được thì lần sau chỉ lại */ } return n }), [])
-  const peeked = useCallback(() => learn('hold'), [learn])
   const [arrive, setArrive] = useState<number | null>(null)
   const [ready, setReady] = useState(false)
   const trayBox = () => tray.current?.getBoundingClientRect()
   const stage = useRef<StageApi>(null), slots = useRef<(HTMLElement | null)[]>([]), tray = useRef<HTMLDivElement>(null)
-  const soonBox = useRef<HTMLDivElement>(null)
+  const soonBox = useRef<HTMLDivElement>(null), bar = useRef<HTMLDivElement>(null)
   const count = useRef(0), hinted = useRef<number | null>(null)
   const [sure, setSure] = useState<string | null>(null)
   const { game, level } = s
   /* Luật chơi đổi ngay khi chạm; phần hình diễn lại từng bước: món đáp xuống, ngăn đầy, bay lên kệ, ngăn mới, đồ trong khay nhảy vào.
    * shown là những gì đang hiện; diễn xong thì khớp lại với game. */
-  const [shown, setShown] = useState<{ active: (Order | null)[]; soon?: Order; done: Kind[]; held: number[] }>({ active: game.active, soon: game.queue[0], done: game.done, held: [] })
+  const [shown, setShown] = useState<{ active: (Order | null)[]; soon?: Order; done: number; held: number[] }>({ active: game.active, soon: game.queue[0], done: game.done.length, held: [] })
   const stageplay = useRef({ run: 0, waiting: 0, landed: new Map<number, number>(), clock: [0, 0, 0], combo: 0, last: 0 })
-  const settle = (g: Game) => { stageplay.current.landed.clear(); setShown({ active: g.active, soon: g.queue[0], done: g.done, held: [] }) }
+  const settle = (g: Game) => { stageplay.current.landed.clear(); setShown({ active: g.active, soon: g.queue[0], done: g.done.length, held: [] }) }
   const after = (ms: number, f: () => void) => {
     const p = stageplay.current, run = p.run
     p.waiting++
@@ -121,7 +126,7 @@ export function App({ initial }: { initial: Save }) {
     return () => { clearTimeout(t); clearTimeout(o) }
   }, [game.status])
   // đợi đồ rơi xong và camera vào chỗ rồi bàn tay mới hiện
-  useEffect(() => { setReady(false); const t = setTimeout(() => setReady(true), 1500); return () => clearTimeout(t) }, [game.board])
+  useEffect(() => { setReady(false); setTitle(true); const t = setTimeout(() => setReady(true), 2000), u = setTimeout(() => setTitle(false), 1900); return () => { clearTimeout(t); clearTimeout(u) } }, [game.board])
 
   useEffect(() => { if (name) { const t = setTimeout(() => setName(null), 1700); return () => clearTimeout(t) } }, [name])
 
@@ -143,19 +148,18 @@ export function App({ initial }: { initial: Save }) {
   const lesson: Gesture | null = !ready || menu || game.status !== 'playing' ? null
     : glow !== null || guide !== null ? 'tap'
     : level !== 1 ? null
-    : game.taps < 3 ? (!knows.pan ? 'pan' : touch && !knows.pinch ? 'pinch' : null)
-    : game.taps < 7 && !knows.hold ? 'hold' : null
+    : game.taps < 3 && !knows.pinch && touch ? 'pinch' : null
   const aim = glow ?? guide
   /** ngăn kéo đang cần món được chỉ: bàn tay đi từ đó xuống để thấy hai hình giống nhau */
   const source = level === 0 && glow === null && aim !== null ? game.active.findIndex((o) => o?.kind === game.board.items[aim].kind) : -1
 
-  const begin = (lv: number, seed: number) => { const f = fresh(lv, seed, s.mute, s.noHint, s.calm), p = stageplay.current; p.run++; p.waiting = 0; p.clock = [0, 0, 0]; p.combo = 0; settle(f.game); setFly([]); setS(f); setGlow(null); setBlocked(null); setMsg(''); setMenu(false); setStamp(null); setName(null); touched.current = Date.now() }
+  const begin = (lv: number, seed: number) => { const f = fresh(lv, seed, s.mute, s.noHint, s.calm, s.stars), p = stageplay.current; p.run++; p.waiting = 0; p.clock = [0, 0, 0]; p.combo = 0; settle(f.game); setFly([]); setS(f); setGlow(null); setBlocked(null); setMsg(''); setMenu(false); setStamp(null); setName(null); touched.current = Date.now() }
   // đang chơi dở mà đổi màn hoặc xáo lại thì hỏi lại một lần
   const risky = (key: string, run: () => void) => { if (game.taps < 5 || game.status !== 'playing' || sure === key) { setSure(null); run() } else setSure(key) }
   const act = (g: Game) => { setS((v) => ({ ...v, game: g })); setGlow(null); setMsg('') }
 
   const onTap = useCallback((id: number) => {
-    const { game: g, mute } = live.current
+    const { game: g, mute } = live.current, total = g.done.length + g.queue.length + g.active.filter(Boolean).length
     const from = stage.current?.rect(id)
     const { game: next, result } = tap(g, id)
     const snd = (n: Parameters<typeof play>[0], step = 0) => { if (!mute) play(n, step) }
@@ -176,7 +180,7 @@ export function App({ initial }: { initial: Save }) {
       setName(null)
       p.combo = now - p.last < 2800 ? p.combo + 1 : 1; p.last = now
       const combo = p.combo, slotBox = (i: number) => slots.current[i]?.getBoundingClientRect()
-      const mouth = (i: number) => { const b = slotBox(i); return b && square(b.x + b.width / 2, b.y + 30, 40) }
+      const mouth = (i: number) => { const b = slotBox(i); return b && square(b.x + b.width / 2, b.y + b.height * 0.52, 40) }
       /** một món chạm miệng ngăn: ngăn nhún, số nhảy, sao bắn */
       const arrive = (slot: number, order: number) => {
         p.landed.set(order, (p.landed.get(order) ?? 0) + 1)
@@ -202,8 +206,8 @@ export function App({ initial }: { initial: Save }) {
             snd(next.status === 'won' ? 'win' : 'done')
           })
           after(at + 640, () => {
-            const m = mouth(e.slot), spot = stage.current?.rack(n), put = () => setShown((v) => (v.done.length > n ? v : { ...v, done: [...v.done, e.order.kind] }))
-            if (m && spot) { launch({ kind: e.order.kind, from: m, to: square(spot.x, spot.y - 14 * spot.k, 30), end: Math.max(16, 74 * spot.k * KINDS[e.order.kind].size), land: (x, y) => { put(); ring(x, y, 34); sparkle(x, y, 6, 8) } }); after(FLIGHT + 60, put) } else put()
+            const m = mouth(e.slot), r = bar.current?.getBoundingClientRect(), put = () => setShown((v) => (v.done > n ? v : { ...v, done: n + 1 }))
+            if (m && r) { launch({ kind: e.order.kind, from: m, to: square(r.x + (r.width * (n + 1)) / total, r.y + r.height / 2, 30), end: 20, land: (x, y) => { put(); ring(x, y, 30); sparkle(x, y, 7, 9); wobble(bar.current, [{ transform: 'none' }, { transform: 'scale(1.07,1.3)', offset: 0.3 }, { transform: 'none' }], 320) } }); after(FLIGHT + 60, put) } else put()
           })
           clock[e.slot] = at + 700
         } else if (e.type === 'next') {
@@ -212,7 +216,7 @@ export function App({ initial }: { initial: Save }) {
             const box = soonBox.current?.getBoundingClientRect()
             setShown((v) => ({ ...v, active: v.active.map((o, i) => (i === e.slot ? null : o)), soon: live.current.game.queue[0] }))
             const m = mouth(e.slot)
-            if (e.order && box && m) launch({ kind: e.order.kind, from: square(box.x + box.width / 2, box.y + 20, 38), to: m, end: 46, ms: 380 }); after(e.order && box && m ? 380 : 0, show)
+            if (e.order && box && m) launch({ kind: e.order.kind, from: square(box.x + box.width / 2, box.y + box.height * 0.4, 38), to: m, end: 46, ms: 380 }); after(e.order && box && m ? 380 : 0, show)
           })
           clock[e.slot] += 460; wait[e.slot] = clock[e.slot]
         } else {
@@ -229,7 +233,7 @@ export function App({ initial }: { initial: Save }) {
       }
       p.clock = clock.map((c) => now + c)
     }
-    setS((v) => ({ ...v, game: next })); setGlow(null); setMsg('')
+    setS((v) => { const stars = [...(v.stars ?? [])]; if (next.status === 'won') stars[v.level] = Math.max(stars[v.level] ?? 0, starsOf(next)); return { ...v, game: next, stars } }); setGlow(null); setMsg('')
     if (id === hinted.current) stage.current?.back()
     hinted.current = null
   }, [])
@@ -267,6 +271,7 @@ export function App({ initial }: { initial: Save }) {
   }
   useEffect(() => { const t = setInterval(() => idle.current(), 1000); return () => clearInterval(t) }, [])
 
+  const still = [...new Set(game.board.items.map((i) => i.kind))].slice(0, 6)
   const soon = game.active.length < 3 ? shown.soon : undefined
   // khay đang hiện: đồ thật trong khay cộng với món sắp nhảy vào ngăn, giữ nguyên thứ tự
   const cells = useRef<number[]>(game.tray)
@@ -275,35 +280,38 @@ export function App({ initial }: { initial: Save }) {
   const places = useRef(new Map<number, number>())
   useLayoutEffect(() => {
     // món bên trái đi rồi thì các món còn lại trượt sang lấp chỗ
-    all.forEach((id, i) => { const was = places.current.get(id), box = tray.current?.children[i]; if (was !== undefined && was !== i && box) wobble(box.querySelector('.pop'), [{ transform: `translateX(${(was - i) * (box.clientWidth + 4)}px)` }, { transform: 'translateX(-4px)', offset: 0.7 }, { transform: 'none' }], 320) })
+    all.forEach((id, i) => { const was = places.current.get(id), box = tray.current?.children[i]; if (was !== undefined && was !== i && box) wobble(box.querySelector('.pop'), [{ transform: `translateX(${(was - i) * box.clientWidth * 1.198}px)` }, { transform: 'translateX(-4px)', offset: 0.7 }, { transform: 'none' }], 320) })
     places.current = new Map(all.map((id, i) => [id, i]))
   })
   cells.current = all
 
-  return <main style={{ '--wall': LEVELS[level].room.wall } as CSSProperties} onPointerDownCapture={() => { touched.current = Date.now() }}>
-    <Paints /><CratePaints />
+  const { room: place, name: where } = LEVELS[level], close = () => setMenu(false)
+  return <main style={{ '--wall': place.wall, '--floor': place.floor } as CSSProperties} onPointerDownCapture={() => { touched.current = Date.now() }}>
     <div className="hud" ref={hud}>
       <header>
-        <div className="where"><h1 aria-label={`Màn ${level + 1}: ${LEVELS[level].name}`}>Màn {level + 1}</h1><div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={game.done.length} aria-label="Số ngăn đã xong"><i style={{ width: `${(100 * game.done.length) / total}%` }} /></div></div>
-        <button className="round" aria-label="Gợi ý" disabled={game.status !== 'playing'} onClick={() => showHint()}><Glyph d="M9 18h6M10 21.500h4M8 14.500a6.5 6.5 0 1 1 8 0c-.7.6-1 1.2-1 2H9c0-.8-.3-1.4-1-2" /></button>
-        <button className="round" aria-label="Cài đặt" onClick={() => { setSure(null); setMenu(true) }}><Glyph d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5" /></button>
+        <h1 aria-label={`Màn ${level + 1}: ${where}`}>{level + 1}</h1>
+        <div className="bar" ref={bar} role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={game.done.length} aria-label="Số thùng đã xong"><i style={{ width: `${(100 * shown.done) / total}%` }} /><span>{shown.done}/{total}</span></div>
+        <button className="round hint" aria-label="Gợi ý" disabled={game.status !== 'playing'} onClick={() => showHint()}><Glyph d="M9.500 18.500h5M10.500 21.500h3M8.600 14.800a6 6 0 1 1 6.800 0c-.6.5-.9 1-.9 1.700h-5c0-.7-.3-1.200-.9-1.700" /></button>
+        <button className="round" aria-label="Tạm nghỉ và cài đặt" onClick={() => { setSure(null); setMenu(true) }}><Glyph d="M9 6v12M15 6v12" /></button>
       </header>
 
-      <section className="drawers" aria-label="Ngăn kéo đang cần đồ">
-        {shown.active.map((o, i) => <div key={i} className={`drawer ${o ? '' : 'empty'}`} ref={(e) => { slots.current[i] = e }}>
-          <Crate icon={o && <div key={o.id} className="rise"><Icon kind={o.kind} /></div>} tab={o ? <span className="count" key={`${o.id}-${o.got}`} data-got={o.got || undefined} aria-label={`${o.got} trên ${o.need}`}>{o.got}/{o.need}</span> : null}>
-            <strong>{o ? KINDS[o.kind].name : 'Xong'}</strong></Crate>
+      <section className="bins" aria-label="Thùng đang cần đồ">
+        {shown.active.map((o, i) => <div key={i} className={`bin ${o ? '' : 'empty'}`} ref={(e) => { slots.current[i] = e }}>
+          <img src={pic(`ui-thung-${COLORS[i]}`)} alt="" />
+          {o && <div key={o.id} className="peek"><Icon kind={o.kind} /></div>}
+          <img className="lip" src={pic(`ui-thung-${COLORS[i]}`)} alt="" />
+          {o ? <b className="count" key={`${o.id}-${o.got}`} data-got={o.got || undefined} aria-label={`${KINDS[o.kind].name}: ${o.got} trên ${o.need}`}>{o.got}/{o.need}</b> : <b className="count"><Glyph d="M5 13l4.500 4.500L19 7" /></b>}
           {stamp?.slot === i && <div className="stamp" key={stamp.n}><Glyph d="M5 13l4.500 4.500L19 7" /></div>}
         </div>)}
-        {game.active.length < 3 && <div ref={soonBox} className="drawer soon" aria-label={soon ? `Sắp tới: ${KINDS[soon.kind].name}` : 'Không còn ngăn nào nữa'}>
-          <Crate icon={soon && <div key={soon.id} className="rise"><Icon kind={soon.kind} /></div>}><strong>{soon ? 'Sắp tới' : 'Hết rồi'}</strong></Crate></div>}
+        {game.active.length < 3 && <div ref={soonBox} className={`bin soon ${soon ? '' : 'empty'}`} aria-label={soon ? `Sắp tới: ${KINDS[soon.kind].name}` : 'Không còn thùng nào nữa'}>
+          <img src={pic('ui-thung-vang')} alt="" />{soon && <div key={soon.id} className="peek"><Icon kind={soon.kind} /></div>}<img className="lip" src={pic('ui-thung-vang')} alt="" /><b className="count">{soon ? 'Sắp tới' : 'Hết'}</b></div>}
       </section>
 
       <div className={`tray ${left <= 1 && game.status === 'playing' ? 'low' : ''}`} ref={tray} aria-label={`Khay chờ, còn ${left} ô`}>
         {Array.from({ length: TRAY_SIZE }, (_, i) => {
           const id = all[i], it = game.board.items[id], back = it && id === game.tray[game.tray.length - 1] && !shown.held.length && canUndo(game)
-          return <div key={i} className="cell">
-            {it && <div key={`mon-${id}`} className={`pop ${places.current.has(id) ? '' : 'new'}`}><Icon kind={it.kind} variant={it.variant} /></div>}
+          return <div key={i} className="cell" style={{ '--i': i } as CSSProperties}>
+            {it && <div key={`mon-${id}`} className={`pop ${places.current.has(id) ? '' : 'new'}`}><Icon kind={it.kind} /></div>}
             {back && <button className="undo" aria-label={`Trả ${KINDS[it.kind].name.toLowerCase()} về chỗ cũ`} onClick={giveBack}><Glyph d="M9 7L4 12l5 5M4.500 12H20" /></button>}
             {name?.id === id && it && <span className="name" key={`ten-${name.n}`}>{KINDS[it.kind].name}</span>}
           </div>
@@ -314,36 +322,43 @@ export function App({ initial }: { initial: Save }) {
     </div>
 
     <div className="room" ref={room}>
-      <Stage api={stage} top={top} room={LEVELS[level].room} game={game} orders={total} glow={glow ?? guide} shake={blocked?.id ?? null} blockers={blocked?.by ?? []} onTap={onTap} onPeek={peeked} done={shown.done} onView={setFull} onMove={learn} arrive={arrive} />
-      {game.status !== 'playing' && <div className={`veil ${game.status}`}><div className="card" role="dialog" aria-modal="true" aria-labelledby="t">
-        {game.status === 'won' ? <>
-          <h2 id="t">{LEVELS[level].name} gọn rồi!</h2><p>{game.board.items.length} món trong {clock(s.secs)}{game.rescues ? '' : ', không cần cất khay lần nào'}.</p>
-          <div className="row">{level < LEVELS.length - 1 ? <button onClick={() => begin(level + 1, 3)}>Sang màn {level + 2}</button> : <button onClick={() => begin(0, 3)}>Chơi lại từ đầu</button>}<button onClick={() => begin(level, s.seed + 1)}>Chơi lại màn này</button></div>
-        </> : <>
-          <h2 id="t">Khay đầy mất rồi</h2><p>Không còn món nào bỏ được vào ngăn kéo. Bạn đã xong {game.done.length}/{total} ngăn.</p>
-          <div className="row"><button onClick={rescue}>Cất khay để chơi tiếp</button><button onClick={() => begin(level, s.seed + 1)}>Xáo lại màn</button></div>
-          {canUndo(game) && <button className="plain" onClick={giveBack}>Hoàn tác món vừa nhặt</button>}
-          <small>5 món được cất vào tủ, tự ra khi có ngăn cần. Bản thật: lần đầu mỗi màn miễn phí, sau đó xem quảng cáo hoặc dùng xu.</small>
-        </>}
-      </div></div>}
+      <Stage api={stage} top={top} room={place} game={game} glow={glow ?? guide} shake={blocked?.id ?? null} blockers={blocked?.by ?? []} onTap={onTap} onView={setFull} onMove={learn} arrive={arrive} />
+      {title && !menu && game.status === 'playing' && <div className="intro" key={`${level}-${s.seed}`} aria-hidden="true"><small>Màn {level + 1}</small><b>{where}</b></div>}
     </div>
 
-    {menu && <div className="veil over-all" onClick={(e) => e.target === e.currentTarget && setMenu(false)}><div className="card" role="dialog" aria-modal="true" aria-labelledby="m">
-      <h2 id="m">Tiệm đồ cũ của bà</h2>
-      <nav aria-label="Chọn màn">{LEVELS.map((l, i) => <button key={l.name} aria-current={i === level} onClick={() => (i === level ? setMenu(false) : risky(`m${i}`, () => begin(i, 1 + Math.floor(Math.random() * 9999))))}><b>{i + 1}</b> {sure === `m${i}` ? 'Bỏ ván này? Bấm lần nữa' : l.name}<small>{i === level ? 'đang chơi' : `${l.items} món`}</small></button>)}</nav>
-      <div className="menu">
-        <button role="switch" aria-checked={!s.mute} onClick={() => setS({ ...s, mute: !s.mute })}>Âm thanh<i /></button>
-        <button role="switch" aria-checked={!s.noHint} onClick={() => setS({ ...s, noHint: !s.noHint })}>Tự gợi ý khi để yên<i /></button>
-        <button role="switch" aria-checked={motionOf(s.calm) === 'full'} onClick={() => setS({ ...s, calm: motionOf(s.calm) === 'full' })}>Hiệu ứng chuyển động<i /></button>
-        <button onClick={() => risky('xao', () => begin(level, s.seed + 1))}>{sure === 'xao' ? 'Bỏ ván này? Bấm lần nữa' : 'Xáo lại màn này'}</button>
-        {!full && game.status === 'playing' && <button onClick={() => { setMenu(false); stage.current?.overview() }}>Xem toàn cảnh căn phòng</button>}
-        <Install />
+    {game.status === 'won' && <Panel tone="vang" band="do" title={`${where} gọn rồi!`} wait={2400} rays
+      crown={<div className="crown">{[2, 1, 3].map((i) => <span key={i} className={`s${i}`}><img src={pic('sao-mo')} alt="" />{i <= starsOf(game) && <img className="on" src={pic('sao')} alt="" />}</span>)}</div>}>
+      <div className="scene day"><img className="photo" src={THUMBS[place.art]} alt="" /><img className="cat jump" src={pic('meo-vui')} alt="" /></div>
+      <ul className="facts"><li><b>{game.board.items.length}</b>món đã cất</li><li><b>{clock(s.secs)}</b>thời gian</li><li><b>{total}</b>thùng đầy</li></ul>
+      <div className="keep">{still.map((k) => <Icon key={k} kind={k} />)}</div>
+      <button className="pill la big" onClick={() => begin(level < LEVELS.length - 1 ? level + 1 : 0, 3)}>{level < LEVELS.length - 1 ? `Dọn ${LEVELS[level + 1].name.toLowerCase()}` : 'Chơi lại từ đầu'}</button>
+      <button className="text" onClick={() => begin(level, s.seed + 1)}>Chơi lại phòng này</button>
+    </Panel>}
+
+    {game.status === 'stuck' && <Panel tone="tim" band="bien" title="Khay đầy mất rồi!" wait={1000}>
+      <div className="scene night"><img className="cat sway" src={pic('meo-buon')} alt="" /></div>
+      <div className="held" aria-label="Những món đang kẹt trong khay">{game.tray.map((id) => <span key={id}><Icon kind={game.board.items[id].kind} /></span>)}</div>
+      <p>{total - game.done.length <= 3 ? `Chỉ còn ${total - game.done.length} thùng nữa thôi!` : `Đã đầy ${game.done.length}/${total} thùng.`} Cất tạm 5 món vào rương nhé?</p>
+      <button className="pill cam big" onClick={rescue}><img src={pic('ruong')} alt="" />Cất vào rương</button>
+      <div className="two"><button className="pill bien" onClick={() => begin(level, s.seed + 1)}>Xáo lại</button>{canUndo(game) && <button className="pill bien" onClick={giveBack}>Hoàn tác</button>}</div>
+      <small>Món trong rương tự nhảy ra khi có thùng cần. Bản thật: lần đầu miễn phí, sau đó xem quảng cáo hoặc dùng xu.</small>
+    </Panel>}
+
+    {menu && <Panel tone="la" band="vang" title="Nghỉ một chút" onClose={close} crown={<img className="cat tea" src={pic('meo-tra')} alt="" />}>
+      <nav aria-label="Chọn phòng">{LEVELS.map((l, i) => <button key={l.name} className="card" aria-current={i === level} onClick={() => (i === level ? close() : risky(`m${i}`, () => begin(i, 1 + Math.floor(Math.random() * 9999))))}>
+        <img src={THUMBS[l.room.art]} alt="" /><b>{sure === `m${i}` ? 'Bỏ ván này?' : l.name}</b><Stars n={s.stars?.[i] ?? 0} /></button>)}</nav>
+      <div className="switches">
+        <button role="switch" aria-checked={!s.mute} onClick={() => setS({ ...s, mute: !s.mute })}><Glyph d="M4 10v4h4l5 4V6L8 10zM16.500 9a4 4 0 0 1 0 6" />Âm thanh<i /></button>
+        <button role="switch" aria-checked={!s.noHint} onClick={() => setS({ ...s, noHint: !s.noHint })}><Glyph d="M9.500 18.500h5M10.500 21.500h3M8.600 14.800a6 6 0 1 1 6.800 0c-.6.5-.9 1-.9 1.700h-5c0-.7-.3-1.200-.9-1.700" />Tự gợi ý<i /></button>
+        <button role="switch" aria-checked={motionOf(s.calm) === 'full'} onClick={() => setS({ ...s, calm: motionOf(s.calm) === 'full' })}><Glyph d="M12 3l2.200 6.300L21 12l-6.800 2.700L12 21l-2.200-6.300L3 12l6.800-2.700z" />Hiệu ứng<i /></button>
       </div>
-      <div className="row"><button onClick={() => setMenu(false)}>Chơi tiếp</button></div>
-    </div></div>}
+      <button className="pill la big" onClick={close}>Chơi tiếp</button>
+      <div className="two"><button className="pill cam" onClick={() => risky('xao', () => begin(level, s.seed + 1))}>{sure === 'xao' ? 'Chắc chưa?' : 'Xáo lại'}</button>
+        {!full && game.status === 'playing' && <button className="pill bien" onClick={() => { close(); stage.current?.overview() }}>Toàn cảnh</button>}<Install /></div>
+    </Panel>}
     {lesson && <Hand key={lesson === 'tap' ? `tap${aim}` : lesson} gesture={lesson}
       at={() => (lesson === 'tap' ? (aim !== null && stage.current ? stage.current.spot(aim) : null) : stage.current?.middle() ?? null)}
-      from={source >= 0 ? () => { const r = slots.current[source]?.getBoundingClientRect(); return r ? { x: r.x + r.width / 2, y: r.y + 30 } : null } : undefined} />}
+      from={source >= 0 ? () => { const r = slots.current[source]?.getBoundingClientRect(); return r ? { x: r.x + r.width / 2, y: r.y + r.height * 0.3 } : null } : undefined} />}
     <canvas className="fx" ref={mount} aria-hidden="true" />
     {fly.map((f) => <Flyer key={f.key} f={f} end={() => setFly((l) => l.filter((x) => x.key !== f.key))} />)}
   </main>

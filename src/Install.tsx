@@ -1,3 +1,4 @@
+import { Panel } from './Panel'
 import { useEffect, useState } from 'react'
 
 interface PromptEvent extends Event { prompt(): Promise<unknown> }
@@ -18,15 +19,14 @@ export function Install() {
   }, [])
   if (hide || (!ask && !isIOS())) return null
   return <>
-    <button onClick={() => { if (ask) { void ask.prompt(); setAsk(null) } else setOpen(true) }}>Đưa ra màn hình chính</button>
-    {open && <div className="veil over-all"><div className="card" role="dialog" aria-modal="true" aria-labelledby="cai">
-      <h2 id="cai">Đưa ra màn hình chính</h2>
+    <button className="pill bien" onClick={() => { if (ask) { void ask.prompt(); setAsk(null) } else setOpen(true) }}>Cài ra máy</button>
+    {open && <Panel tone="la" band="bien" title="Cài ra màn hình chính" onClose={() => setOpen(false)}>
       <ol>
         <li>Mở trang này bằng <b>Safari</b></li>
         <li>Bấm nút <b>Chia sẻ</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9H5v12h14V9h-3M12 15V3M8 6.5l4-4 4 4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>, không thấy thì bấm dấu ba chấm trước</li>
         <li>Kéo xuống, chọn <b>Thêm vào MH chính</b></li>
       </ol>
-      <div className="row"><button onClick={() => setOpen(false)}>Đã hiểu</button></div>
-    </div></div>}
+      <button className="pill la big" onClick={() => setOpen(false)}>Đã hiểu</button>
+    </Panel>}
   </>
 }
