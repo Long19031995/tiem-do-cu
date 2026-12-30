@@ -17,5 +17,3 @@ Game sắp xếp và tìm đồ ẩn, làm bằng React và TypeScript.
 - `src/Hand.tsx`: bàn tay chỉ dẫn. `src/fx.ts`: hạt sáng, bụi, giấy màu trên canvas.
 - `src/Shape.tsx`: hình 14 món đồ, dựng từ khối tròn xoay, cầu, trụ, hộp. `src/solid.ts` chiếu các khối đó theo đúng góc nhìn của căn phòng.
 - `src/Stage.tsx`: căn phòng, kéo và phóng to. Demo vẽ bằng SVG; bản thật nên thay file này bằng PixiJS.
-- `src/Crate.tsx`: ngăn tủ nổi phía trên.
-- `src/Shape.tsx`: hình 14 món đồ, dựng từ khối tròn xoay, cầu, trụ, hộp. `src/solid.ts` chiếu các khối đó theo đúng góc nhìn của căn phòng.
