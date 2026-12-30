@@ -41,13 +41,15 @@ function Flyer({ f, end }: { f: Fly; end(): void }) {
     el.style.width = el.style.height = `${s}px`
     const tail: Ribbon = { c: colorOf(f.kind, f.variant), w: Math.max(13, Math.min(30, s * 0.42)), pts: [] }
     const t0 = time(), ms = calm() ? 1 : f.ms, WIND = 0.2
+    // món nhỏ thì phồng lên giữa đường; món đang được phóng to sẵn thì không phồng thêm
+    const swell = Math.max(0, Math.min(0.42, 96 / s - 0.75))
     let seen = 0, old = a, then = t0
     const draw = () => {
       const now = time(), gone = Math.max(1, now - then) / 16.7; then = now
       const t = Math.max(0, Math.min(1, (now - t0) / ms)), w = Math.min(1, t / WIND), go = Math.max(0, (t - WIND) / (1 - WIND))
       const e = go * go * (2.3 - 1.3 * go), p = at(e), vx = p.x - old.x, vy = p.y - old.y, v = Math.hypot(vx, vy) / gone
       const dip = go ? 0 : Math.sin(w * Math.PI), stretch = go ? Math.min(0.34, v * 0.016) : 0, turn = go ? Math.atan2(vy, vx) : 0
-      const k = (1 + (small - 1) * e ** 1.4) * (1 + 0.42 * Math.sin(Math.PI * Math.min(1, e * 1.15)))
+      const k = (1 + (small - 1) * e ** (s > 90 ? 0.7 : 1.4)) * (1 + swell * Math.sin(Math.PI * Math.min(1, e * 1.15)))
       el.style.transform = `translate(${p.x - s / 2}px,${p.y - s / 2 + dip * 9}px) scale(${k}) rotate(${turn}rad) scale(${1 + stretch},${1 - stretch * 0.62}) rotate(${-turn}rad) rotate(${Math.sin(e * Math.PI) * (side > 0 ? 20 : -20)}deg) scale(${1 + dip * 0.2},${1 - dip * 0.24})`
       if (go > 0) { flow(tail, p.x, p.y); if (t < 1 && now - seen > 20) { seen = now; trail(p.x, p.y) } }
       old = p
