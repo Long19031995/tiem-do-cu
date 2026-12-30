@@ -4,7 +4,7 @@ import type { Game, Item } from './engine/game'
 import { Shape } from './Shape'
 
 type View = { x: number; y: number; k: number }
-export interface StageApi { focus(id: number): void; overview(): void; closer(): void; rect(id: number): DOMRect | undefined }
+export interface StageApi { focus(id: number): void; overview(): void; back(): void; rect(id: number): DOMRect | undefined }
 
 const Piece = memo(({ item, state }: { item: Item; state: string }) =>
   <g data-id={item.id} className={`piece ${state}`} transform={`translate(${item.x} ${item.y}) rotate(${item.rot})`}>
@@ -33,6 +33,7 @@ export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api,
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 0.5 })
   const [smooth, setSmooth] = useState(false)
   const [peek, setPeek] = useState<{ id: number; x: number; y: number } | null>(null)
+  const before = useRef<View | null>(null)
   const { width: W, height: H, items } = game.board
 
   const clamp = useCallback((v: View): View => {
@@ -47,15 +48,17 @@ export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api,
     const r = el.current!.getBoundingClientRect()
     const k = Math.min(1.8, Math.max(Math.min(r.width / W, (r.height - DOCK) / H), v.k * f))
     return clamp({ k, x: cx - ((cx - v.x) * k) / v.k, y: cy - ((cy - v.y) * k) / v.k })
-  }, [clamp, W, H])
+  }, [clamp, W, H, items])
 
   const home = useCallback((full: boolean) => {
     const r = el.current!.getBoundingClientRect()
-    const k = Math.max(Math.min(r.width / W, (r.height - DOCK) / H), full ? 0 : 0.56)
+    // phòng đủ nhỏ thì cho thấy trọn ngay từ đầu, chỉ phóng to khi đồ sẽ quá bé
+    const min = Math.min(r.width / W, (r.height - DOCK) / H)
+    const k = full || min >= (items.length <= 30 ? 0.36 : 0.5) ? min : 0.56
     setView(clamp({ k, x: (r.width - W * k) / 2, y: r.height - DOCK - H * k }))
-  }, [clamp, W, H])
+  }, [clamp, W, H, items])
 
-  useLayoutEffect(() => { setSmooth(false); home(false) }, [home, game.board])
+  useLayoutEffect(() => { before.current = null; setSmooth(false); home(false) }, [home, game.board])
   useEffect(() => {
     const ro = new ResizeObserver(() => setView((v) => clamp(v)))
     ro.observe(el.current!)
@@ -71,14 +74,16 @@ export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api,
 
   useImperativeHandle(api, () => ({
     focus: (id) => {
+      before.current ??= view
       const r = el.current!.getBoundingClientRect(), it = items[id]
       setSmooth(true)
       setView((v) => { const k = Math.max(v.k, 0.8); return clamp({ k, x: r.width / 2 - it.x * k, y: r.height / 2 - it.y * k }) })
     },
-    closer: () => { const r = el.current!.getBoundingClientRect(); setSmooth(true); setView((v) => about(v, r.width / 2, r.height / 2, 0.95 / v.k)) },
-    overview: () => { setSmooth(true); home(true) },
+    // nhặt xong món được gợi ý thì trả khung hình về chỗ người chơi đang xem
+    back: () => { const v = before.current; before.current = null; if (v) { setSmooth(true); setView(clamp(v)) } },
+    overview: () => { before.current = null; setSmooth(true); home(true) },
     rect: (id) => el.current?.querySelector(`[data-id="${id}"]`)?.getBoundingClientRect(),
-  }), [items, clamp, about, home])
+  }), [items, clamp, home, view])
 
   useEffect(() => {
     const r = el.current!.getBoundingClientRect()
@@ -95,6 +100,7 @@ export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api,
     const hit = near(e.target as Element, e.clientX, e.clientY)
     press.current = pts.current.size > 1 ? { id: null, moved: 99 } : { id: hit ? Number(hit.getAttribute('data-id')) : null, moved: 0 }
     setSmooth(false)
+    if (pts.current.size > 1) before.current = null
     clearTimeout(hold.current)
     const id = press.current.id, x = e.clientX, y = e.clientY
     if (id !== null) hold.current = window.setTimeout(() => {
@@ -118,6 +124,7 @@ export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api,
     }
     press.current.moved += Math.hypot(now.x - old.x, now.y - old.y)
     if (press.current.moved > 8) clearTimeout(hold.current)
+    if (press.current.moved > 8) before.current = null
     if (press.current.moved > 8 && !peek) setView((v) => clamp({ ...v, x: v.x + now.x - old.x, y: v.y + now.y - old.y }))
   }
   const up = (e: React.PointerEvent) => {

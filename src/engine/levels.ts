@@ -6,9 +6,12 @@ export interface Level { name: string; note: string; kinds: number; items: numbe
   bury: number }
 
 export const LEVELS: Level[] = [
-  { name: 'Góc cửa sổ', note: 'Làm quen với giỏ và khay', kinds: 5, items: 18, baskets: 2, width: 720, height: 900, bury: 0 },
-  { name: 'Quầy thu ngân', note: 'Đồ bắt đầu chồng lên nhau', kinds: 9, items: 46, baskets: 2, width: 760, height: 940, bury: 0.15 },
-  { name: 'Kho sau nhà', note: 'Chật đồ, có ba giỏ', kinds: 14, items: 84, baskets: 3, width: 1000, height: 1000, bury: 0.18 },
+  { name: 'Góc cửa sổ', note: 'Làm quen với ngăn kéo và khay', kinds: 5, items: 18, baskets: 2, width: 720, height: 760, bury: 0 },
+  { name: 'Quầy thu ngân', note: 'Đồ bắt đầu chồng lên nhau', kinds: 7, items: 30, baskets: 2, width: 740, height: 860, bury: 0 },
+  { name: 'Kệ sách cũ', note: 'Cần tính trước vài bước', kinds: 9, items: 42, baskets: 2, width: 760, height: 940, bury: 0 },
+  { name: 'Bàn trà', note: 'Mở ngăn thứ ba', kinds: 11, items: 56, baskets: 3, width: 840, height: 960, bury: 0.12 },
+  { name: 'Gác xép', note: 'Đồ bị vùi nhiều hơn', kinds: 12, items: 70, baskets: 3, width: 920, height: 980, bury: 0.13 },
+  { name: 'Kho sau nhà', note: 'Căn phòng chật nhất', kinds: 14, items: 84, baskets: 3, width: 1000, height: 1000, bury: 0.08 },
 ]
 /** Phần tường và kệ phía trên, không đặt đồ. */
 export const WALL = 250

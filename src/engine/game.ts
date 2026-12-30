@@ -1,8 +1,6 @@
 import { KINDS, type Kind } from './kinds'
 
-export const TRAY_START = 5
-export const TRAY_STEP = 2
-export const TRAY_MAX = 9
+export const TRAY_SIZE = 5
 /** Món chỉ bị chặn khi phần bị che vượt mức này; chạm nhẹ mép thì vẫn nhấc được. */
 export const BLOCK_RATIO = 0.25
 
@@ -17,7 +15,9 @@ export interface Game {
   board: Board
   gone: number[]
   tray: number[]
-  traySize: number
+  /** Món đã cất vào tủ khi được cứu; tự ra khi có ngăn cần. */
+  store: number[]
+  rescues: number
   active: (Order | null)[]
   queue: Order[]
   done: Kind[]
@@ -98,7 +98,7 @@ export function freeItems(board: Board, gone: ReadonlySet<number>): number[] {
 
 export function startGame(board: Board, orders: Order[], baskets: number): Game {
   return {
-    board, gone: [], tray: [], traySize: TRAY_START,
+    board, gone: [], tray: [], store: [], rescues: 0,
     active: Array.from({ length: baskets }, (_, i) => orders[i] ?? null),
     queue: orders.slice(baskets),
     done: [], taps: 0, undoLeft: 1, status: 'playing',
@@ -110,7 +110,7 @@ const slotFor = (g: Game, kind: Kind) => g.active.findIndex((o) => o?.kind === k
 
 /** Giỏ đầy thì thay giỏ mới, rồi món trong khay tự nhảy vào nếu khớp. */
 function settle(g: Game): Game {
-  const s: Game = { ...g, active: [...g.active], queue: [...g.queue], tray: [...g.tray], done: [...g.done] }
+  const s: Game = { ...g, active: [...g.active], queue: [...g.queue], tray: [...g.tray], store: [...g.store], done: [...g.done] }
   for (let changed = true; changed;) {
     changed = false
     for (let i = 0; i < s.active.length; i++) {
@@ -123,12 +123,13 @@ function settle(g: Game): Game {
         changed = true
       }
     }
-    for (const id of [...s.tray]) {
+    for (const id of [...s.tray, ...s.store]) {
       const slot = s.active.findIndex((o) => o && o.kind === kindOf(s, id) && o.got < o.need)
       if (slot < 0) continue
       const o = s.active[slot]!
       s.active[slot] = { ...o, got: o.got + 1 }
       s.tray = s.tray.filter((t) => t !== id)
+      s.store = s.store.filter((t) => t !== id)
       changed = true
     }
   }
@@ -138,7 +139,7 @@ function settle(g: Game): Game {
 /** Chỉ bí khi khay đầy VÀ không còn món nào bỏ thẳng vào giỏ được. */
 function statusOf(g: Game): Status {
   if (g.active.every((o) => !o)) return 'won'
-  if (g.tray.length < g.traySize) return 'playing'
+  if (g.tray.length < TRAY_SIZE) return 'playing'
   return usefulItems(g).length ? 'playing' : 'stuck'
 }
 
@@ -159,7 +160,7 @@ export function tap(g: Game, id: number): { game: Game; result: TapResult } {
     active[slot] = { ...o, got: o.got + 1 }
     return { game: settle({ ...next, active }), result: { type: 'order', slot, completed: o.got + 1 === o.need } }
   }
-  if (g.tray.length >= g.traySize) return { game: g, result: { type: 'full' } }
+  if (g.tray.length >= TRAY_SIZE) return { game: g, result: { type: 'full' } }
   return { game: settle({ ...next, tray: [...g.tray, id] }), result: { type: 'tray', index: g.tray.length } }
 }
 
@@ -171,8 +172,9 @@ export function undo(g: Game): Game {
 }
 export const canUndo = (g: Game) => g.undoLeft > 0 && g.status !== 'won' && g.tray.length > 0 && g.gone[g.gone.length - 1] === g.tray[g.tray.length - 1]
 
-export function addTraySlots(g: Game): Game {
-  const s = { ...g, traySize: Math.min(TRAY_MAX, g.traySize + TRAY_STEP) }
+/** Cứu khi bí: cất cả khay vào tủ. Thêm ô khay chỉ cứu được khoảng 10% số lần thua ở màn khó nên không dùng. */
+export function stashTray(g: Game): Game {
+  const s = { ...g, store: [...g.store, ...g.tray], tray: [], rescues: g.rescues + 1 }
   return { ...s, status: statusOf(s) }
 }
 

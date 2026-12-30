@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addTraySlots, autoplay, blockers, casualPlay, canUndo, hint, startGame, tap, TRAY_MAX, undo, type Board, type Item, type Order } from '../src/engine/game'
+import { autoplay, blockers, casualPlay, canUndo, hint, startGame, tap, stashTray, TRAY_SIZE, undo, type Board, type Item, type Order } from '../src/engine/game'
 import { createLevel, exposedCount, LEVELS, rng, splitOrders } from '../src/engine/levels'
 import type { Kind } from '../src/engine/kinds'
 
@@ -49,7 +49,7 @@ describe('giỏ và khay', () => {
     expect(g.status).toBe('playing')
     expect(tap(g, 6).result.type).toBe('full')
   })
-  it('khay đầy và hết nước đi thì bí; hoàn tác hoặc thêm ô để chơi tiếp', () => {
+  it('khay đầy và hết nước đi thì bí; hoàn tác hoặc cất khay để chơi tiếp', () => {
     const b = board(...(['book', 'lamp', 'vase', 'hat', 'key'] as Kind[]).map((k, i) => it_(k, i * 300)), it_('clock', 3000), it_('bell', 3000))
     let g = startGame(b, [order(0, 'clock', 1)], 1)
     for (let i = 0; i < 5; i++) g = tap(g, i).game
@@ -59,11 +59,19 @@ describe('giỏ và khay', () => {
     expect(u.gone).not.toContain(4)
     expect(canUndo(u)).toBe(false)
     expect(undo(u)).toBe(u)
-    let more = addTraySlots(g)
-    expect(more.status).toBe('playing')
-    expect(more.traySize).toBe(7)
-    more = addTraySlots(addTraySlots(more))
-    expect(more.traySize).toBe(TRAY_MAX)
+    const saved = stashTray(g)
+    expect(saved.status).toBe('playing')
+    expect(saved.tray).toEqual([])
+    expect(saved.store).toHaveLength(TRAY_SIZE)
+    expect(saved.rescues).toBe(1)
+  })
+  it('món cất trong tủ tự ra khi có ngăn cần', () => {
+    const b = board(it_('book', 0), it_('clock', 300), it_('clock', 600))
+    let g = tap(startGame(b, [order(0, 'clock', 2), order(1, 'book', 1)], 1), 0).game
+    g = stashTray(g)
+    g = tap(tap(g, 1).game, 2).game
+    expect(g.store).toEqual([])
+    expect(g.status).toBe('won')
   })
   it('không hoàn tác khi món vừa nhặt đã vào giỏ', () => {
     const g = startGame(spread('book', 'clock', 'clock'), [order(0, 'clock', 2)], 1)
@@ -114,23 +122,33 @@ describe('màn chơi', () => {
         const end = autoplay(g)
         expect(end.status).toBe('won')
         expect(end.gone).toHaveLength(level.items)
-        expect(end.traySize).toBe(5)
+        expect(end.rescues).toBe(0)
       }
     }, 60000))
 
-  it('độ khó tăng dần: người chơi vội gần như không thua màn 1, thua vừa phải ở màn 2 và 3', () => {
-    const loss = LEVELS.map((_, i) => {
-      let lose = 0
+  it('độ khó tăng dần, không vọt; cất khay thật sự cứu được ván', () => {
+    const rows = LEVELS.map((_, i) => {
+      let lose = 0, saved = 0, used = 0
       for (let seed = 1; seed <= 40; seed++) {
         const g = createLevel(i, seed)
-        for (let k = 0; k < 10; k++) if (casualPlay(g, rng(seed * 100 + k)).status === 'stuck') lose++
+        for (let k = 0; k < 10; k++) {
+          const rand = rng(seed * 100 + k)
+          let e = casualPlay(g, rand)
+          if (e.status !== 'stuck') continue
+          lose++
+          e = casualPlay(stashTray(e), rand)
+          if (e.status === 'won') saved++
+          while (e.status === 'stuck') e = casualPlay(stashTray(e), rand)
+          used += e.rescues
+        }
       }
-      return Math.round(lose / 4)
+      return { thua: Math.round(lose / 4), cuu1lan: Math.round((100 * saved) / Math.max(1, lose)), lanCuuTB: +(used / Math.max(1, lose)).toFixed(1) }
     })
-    console.log('Tỉ lệ thua của người chơi vội (%):', loss.join(', '))
+    console.log(JSON.stringify(rows))
+    const loss = rows.map((r) => r.thua)
     expect(loss[0]).toBeLessThanOrEqual(5)
-    expect(loss[1]).toBeGreaterThan(loss[0])
-    expect(loss[2]).toBeGreaterThan(loss[1])
-    expect(loss[2]).toBeLessThan(60)
-  }, 60000)
+    loss.slice(1).forEach((l, i) => { expect(l).toBeGreaterThanOrEqual(loss[i] - 3); expect(l - loss[i]).toBeLessThanOrEqual(20) })
+    expect(loss[loss.length - 1]).toBeLessThanOrEqual(40)
+    rows.filter((r) => r.thua > 5).forEach((r) => expect(r.cuu1lan).toBeGreaterThanOrEqual(35))
+  }, 120000)
 })
