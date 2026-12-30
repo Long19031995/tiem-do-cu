@@ -1,0 +1,13 @@
+# Tiệm đồ cũ của bà (demo)
+
+Game sắp xếp và tìm đồ ẩn, làm bằng React và TypeScript.
+
+    npm install
+    npm run dev     # chơi thử
+    npm test        # test phần luật, chặn dưới 90% coverage
+    npm run build   # ra một file dist/index.html
+
+- `src/engine/`: luật chơi thuần TypeScript, không phụ thuộc React. Coverage chỉ đo thư mục này.
+- `src/engine/levels.ts`: thông số từng màn và cách tạo màn từ seed.
+- `src/Stage.tsx`: căn phòng, kéo và phóng to. Demo vẽ bằng SVG; bản thật nên thay file này bằng PixiJS.
+- `src/Shape.tsx`: hình 14 loại đồ.
