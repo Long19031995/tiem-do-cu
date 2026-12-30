@@ -211,3 +211,6 @@ const SHADE: Record<Kind, [number, number, number]> = {
 
 export const Icon = ({ kind, variant }: { kind: Kind; variant?: number }) =>
   <svg viewBox="-68 -68 136 136" aria-hidden="true"><Shape kind={kind} variant={variant} /></svg>
+
+/** màu chính của món, để vệt bay cùng màu với nó */
+export const colorOf = (kind: Kind, variant: number) => TONES[PAL[kind][variant] === 'ink' ? 'gold' : PAL[kind][variant]][1]

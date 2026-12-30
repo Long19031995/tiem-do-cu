@@ -9,28 +9,45 @@ export interface Level { name: string; note: string; kinds: number; items: numbe
   pile: number
   /** các món cách nhau tối đa bao nhiêu trước khi thôi né nhau: 1 là vừa chạm, thấp hơn thì chồng nhiều hơn */
   loose: number
+  /** phần đồ nằm trên đồ gỗ */
+  top: number
+  /** những loại hợp với căn phòng */
+  pool: Kind[]
   room: Room }
 
 const box = (u: number, v: number, w: number, d: number, h: number, look: Box['look'], more: Partial<Box> = {}): Box => ({ u, v, w, d, h, look, ...more })
 const table = (u: number, v: number, w: number, d: number, h: number, look: Box['look']) => box(u, v, w, d, h, look, { legs: true })
-/** ghế dài sát tường trái: lưng ghế rồi tới nệm */
-const sofa = (v: number, d: number): Box[] => [box(0, v, 44, d, 158, 'cloth', { bare: true }), box(44, v, 112, d, 76, 'cloth')]
-const teal = { wall: '#c3e3d8', wall2: '#a5cfc3' }, sand = { wall: '#fce6bb', wall2: '#f0d09b' }, rose = { wall: '#fad3c5', wall2: '#eeb8a9' }
-const oak = { floor: '#dfb083', line: '#c69365' }, stone = { floor: '#d8d0d6', line: '#beb4bd' }
+/** tấm ván mỏng nằm ngang, để đồ lên được */
+const plank = (u: number, v: number, w: number, d: number, top: number, look: Box['look'], more: Partial<Box> = {}): Box => box(u, v, w, d, top, look, { z: top - 9, art: 'plain', ...more })
 
+/** tủ sách dựa tường phải: hai vách, lưng tủ và các tầng để hở nên đồ nằm được bên trong */
+const bookcase = (u: number, w: number): Box[] => [
+  box(u, 0, w, 5, 250, 'walnut', { art: 'plain', bare: true }), box(u, 5, 8, 57, 250, 'walnut', { art: 'plain', bare: true }),
+  ...[12, 92, 172].map((top) => plank(u + 8, 5, w - 16, 57, top, 'walnut')),
+  box(u + w - 8, 5, 8, 57, 250, 'walnut', { art: 'plain', bare: true }), plank(u, 0, w, 62, 259, 'walnut', { bare: true })]
+
+/** Ba màn, ba kiểu không gian: bếp nhỏ gọn trong một màn hình; phòng đọc trải ngang, có tủ nhiều tầng; gác xép cao hai tầng có cầu thang. */
 export const LEVELS: Level[] = [
-  { name: 'Góc cửa sổ', note: 'Làm quen với ngăn kéo và khay', kinds: 4, items: 12, baskets: 2, width: 470, height: 640, bury: 0, pile: 0.1, loose: 0.95,
-    room: { x0: 205, y0: 225, ...teal, ...oak, rug: '#b9a8d3', window: true, boxes: [box(0, 14, 96, 200, 128, 'wood'), table(170, 150, 170, 130, 84, 'pale')] } },
-  { name: 'Quầy thu ngân', note: 'Đồ bắt đầu chồng lên nhau', kinds: 7, items: 30, baskets: 2, width: 640, height: 760, bury: 0.25, pile: 0.45, loose: 0.6,
-    room: { x0: 290, y0: 240, ...sand, ...oak, rug: '#9cc7c2', window: false, boxes: [box(0, 24, 104, 280, 150, 'dark'), table(230, 180, 240, 150, 92, 'wood')] } },
-  { name: 'Kệ sách cũ', note: 'Cần tính trước vài bước', kinds: 9, items: 44, baskets: 2, width: 700, height: 800, bury: 0.1, pile: 0.45, loose: 0.6,
-    room: { x0: 330, y0: 250, ...rose, ...oak, rug: '#a5bfd6', window: true, boxes: [box(0, 12, 100, 140, 170, 'wood'), ...sofa(168, 200), table(250, 200, 220, 150, 88, 'dark')] } },
-  { name: 'Bàn trà', note: 'Mở ngăn thứ ba', kinds: 11, items: 60, baskets: 3, width: 770, height: 850, bury: 0.15, pile: 0.45, loose: 0.6,
-    room: { x0: 360, y0: 245, ...teal, ...stone, rug: '#e8baa4', window: true, boxes: [...sofa(20, 290), box(0, 326, 100, 76, 110, 'dark'), table(270, 180, 260, 170, 90, 'wood')] } },
-  { name: 'Gác xép', note: 'Đồ bị vùi nhiều hơn', kinds: 12, items: 76, baskets: 3, width: 830, height: 890, bury: 0.05, pile: 0.45, loose: 0.6,
-    room: { x0: 390, y0: 256, ...sand, ...oak, rug: '#bcb0da', window: true, boxes: [box(0, 12, 110, 170, 178, 'dark'), box(0, 214, 114, 215, 104, 'wood'), table(270, 150, 210, 160, 92, 'pale'), box(310, 420, 190, 100, 60, 'cloth')] } },
-  { name: 'Kho sau nhà', note: 'Căn phòng chật nhất', kinds: 14, items: 84, baskets: 3, width: 890, height: 930, bury: 0.08, pile: 0.45, loose: 0.6,
-    room: { x0: 420, y0: 250, ...rose, ...stone, rug: '#a9cbb8', window: false, boxes: [box(0, 16, 112, 420, 156, 'wood'), table(290, 140, 250, 170, 96, 'dark'), box(300, 420, 230, 130, 70, 'pale')] } },
+  { name: 'Bếp sáng', note: 'Bếp chữ L, gọn trong một màn hình', kinds: 4, items: 14, baskets: 2, width: 480, height: 660, bury: 0, pile: 0.15, loose: 0.95, top: 0.55,
+    pool: ['teapot', 'cup', 'vase', 'clock', 'radio', 'bell'],
+    room: { x0: 222, y0: 240, theme: 'kitchen', wall: '#fdf0d3', wall2: '#f4dfb6', floor: '#f8ecd4', line: '#86c2b0', rug: '#f3a68c', rack: { from: 100, to: 285, z: [212] }, boxes: [
+      box(0, 0, 84, 84, 118, 'coral', { art: 'counter' }), box(0, 84, 84, 168, 118, 'coral', { art: 'counter' }), box(84, 0, 184, 84, 118, 'coral', { art: 'stove', front: 'v' }),
+      table(190, 184, 170, 128, 82, 'pale')] } },
+  { name: 'Phòng đọc', note: 'Trải ngang, đồ nằm trong tủ nhiều tầng', kinds: 9, items: 42, baskets: 2, width: 960, height: 830, bury: 0.15, pile: 0.45, loose: 0.6, top: 0.5,
+    pool: ['book', 'lamp', 'radio', 'record', 'yarn', 'hat', 'vase', 'clock', 'cup', 'key', 'camera'],
+    room: { x0: 430, y0: 300, theme: 'study', wall: '#8fb39a', wall2: '#769b83', floor: '#c98a58', line: '#a86c40', rug: '#a8443f', rack: { from: 478, to: 622, z: [192, 116] }, boxes: [
+      ...bookcase(20, 226), box(292, 0, 156, 56, 142, 'brick', { art: 'hearth', front: 'v' }),
+      box(0, 130, 40, 260, 150, 'mustard', { art: 'plain', bare: true }), box(40, 130, 104, 260, 70, 'mustard', { art: 'plain' }),
+      table(262, 216, 230, 134, 64, 'walnut'),
+      box(520, 170, 112, 32, 128, 'plum', { art: 'plain', bare: true }), box(520, 202, 112, 92, 62, 'plum', { art: 'plain' }),
+      box(200, 430, 112, 112, 46, 'plum', { art: 'plain' })] } },
+  { name: 'Gác xép', note: 'Hai tầng, có cầu thang và thùng chồng', kinds: 12, items: 64, baskets: 3, width: 700, height: 1060, bury: 0.13, pile: 0.45, loose: 0.6, top: 0.58,
+    pool: ALL_KINDS,
+    room: { x0: 340, y0: 410, theme: 'attic', wall: '#7b6a9b', wall2: '#665684', floor: '#a47a60', line: '#855e48', rug: '#3f7f86', rack: { from: 206, to: 398, z: [336, 262] }, boxes: [
+      table(0, 0, 184, 334, 214, 'wood'),
+      ...[176, 134, 92, 50].map((h, i) => box(184 + i * 40, 60, 40, 92, h, 'wood', { art: 'plain' })),
+      box(258, 250, 116, 112, 82, 'crate', { art: 'crate' }), box(270, 260, 84, 84, 146, 'crate', { art: 'crate', z: 82 }),
+      box(168, 440, 150, 98, 66, 'leather', { art: 'trunk' }), table(350, 438, 166, 126, 70, 'pale')] } },
 ]
 
 export function rng(seed: number) {
@@ -66,8 +83,8 @@ export function splitOrders(total: number, rand: () => number): number[] {
 interface Spot { u: number; v: number; on: number }
 interface Placed { x: number; y: number; kind: Kind }
 const PAD = 16
-/** phần đồ bày trên mặt tủ, bàn; phần nằm dưới gầm bàn; bán kính một đống */
-const ON_TOP = 0.38, UNDER = 0.08, PILE_R = 95
+/** phần đồ nằm dưới gầm bàn, gầm gác; bán kính một đống */
+const UNDER = 0.1, PILE_R = 95
 /** đồ gỗ không dọn đi được, nên chỉ được che một món tối đa chừng này */
 export const MAX_HIDDEN = 0.3
 /** món nhìn từ bên kia vẫn đúng khối nên lật trái phải được; không xoay nghiêng vì sẽ phá góc nhìn */
@@ -80,10 +97,12 @@ const room4 = (p: Placed, all: Placed[]) => all.reduce((m, i) => {
   return Math.min(m, Math.hypot((i.x - p.x) / (a.rx + b.rx), (i.y - p.y) / (a.ry + b.ry)))
 }, 9)
 
+/** mặt hẹp như tầng tủ, bậc thang vẫn phải có đồ chứ không chỉ mặt bàn to */
+const weight = (b: Box) => b.w * b.d + 5000
 function onTop(room: Room, rand: () => number): Spot {
   const tops = room.boxes.filter((b) => !b.bare)
-  let r = rand() * tops.reduce((s, b) => s + b.w * b.d, 0)
-  const b = tops.find((o) => (r -= o.w * o.d) <= 0) ?? tops[0]
+  let r = rand() * tops.reduce((s, b) => s + weight(b), 0)
+  const b = tops.find((o) => (r -= weight(o)) <= 0) ?? tops[0]
   return { u: b.u + b.w * rand(), v: b.v + b.d * rand(), on: room.boxes.indexOf(b) }
 }
 
@@ -109,13 +128,13 @@ function makeBoard(level: Level, kinds: Kind[], rand: () => number): Board {
     const c = Array.from({ length: 60 }, anywhere).flatMap((p) => { const s = see('hat', p); return s ? [{ ...p, x: s.x, y: s.y }] : [] })
     if (c.length) piles.push(c.reduce((m, p) => (gap(p, piles) > gap(m, piles) ? p : m)))
   }
-  const desk = room.boxes.find((b) => b.legs)!
+  const ON_TOP = level.top, desks = room.boxes.filter((b) => b.legs)
   for (const [n, kind] of bag.entries()) {
     // ba món đầu luôn nằm trên đồ gỗ, ba món sau luôn ở sàn, để phòng nào cũng có cả hai
     const roll = n < 3 ? 0 : n < 6 ? 1 : rand()
     const pile = piles[Math.floor(rand() * piles.length)]
     const place = roll < ON_TOP ? () => onTop(room, rand)
-      : roll < ON_TOP + UNDER ? (): Spot => ({ u: desk.u + desk.w * rand(), v: desk.v + desk.d * rand(), on: -1 })
+      : roll < ON_TOP + UNDER ? (): Spot => { const desk = desks[Math.floor(rand() * desks.length)]; return { u: desk.u + desk.w * rand(), v: desk.v + desk.d * rand(), on: -1 } }
       : roll < ON_TOP + UNDER + level.pile ? (): Spot => { const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * PILE_R; return { u: pile.u + Math.cos(a) * d, v: pile.v + Math.sin(a) * d, on: -1 } }
       : anywhere
     let best = -1e9, pick: { p: Spot; s: NonNullable<ReturnType<typeof see>> } | null = null, tried = 0
@@ -176,7 +195,7 @@ export function createLevel(index: number, seed: number): Game {
   const level = LEVELS[index]
   for (let n = 0; n < 400; n++) {
     const rand = rng(seed * 1009 + n * 7919 + index)
-    const kinds = shuffle(ALL_KINDS, rand).slice(0, level.kinds)
+    const kinds = shuffle(level.pool, rand).slice(0, level.kinds)
     const board = makeBoard(level, kinds, rand)
     const game = startGame(board, makeOrders(board, level, rand), level.baskets)
     if (autoplay(game).status === 'won') return game

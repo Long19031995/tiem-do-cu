@@ -2,9 +2,11 @@ import { Fragment, memo, useCallback, useEffect, useImperativeHandle, useLayoutE
 import { Camera, type View } from './engine/camera'
 import { KINDS } from './engine/kinds'
 import type { Room } from './engine/room'
-import { Shelf, RoomArt, Wood } from './RoomArt'
+import { rackSpot, Shelf, RoomArt, Wood } from './RoomArt'
 import { freeItems, type Game, type Item } from './engine/game'
-import { calm } from './fx'
+import type { Kind } from './engine/kinds'
+import { soft, wobble } from './fx'
+import { start, stop, type System } from './loop'
 import { Shape } from './Shape'
 
 export interface StageApi {
@@ -13,6 +15,12 @@ export interface StageApi {
   spot(id: number): { x: number; y: number }
   /** giữa phần phòng không bị ngăn kéo che */
   middle(): { x: number; y: number }
+  /** chỗ trên kệ của ngăn đã xong thứ i; null nếu đang khuất màn hình */
+  rack(i: number): { x: number; y: number; k: number } | null
+  /** đồ xung quanh giật mình khi một món bị nhấc đi */
+  nudge(id: number): void
+  /** cả phòng nảy nhẹ khi xong một ngăn */
+  punch(): void
 }
 
 const Piece = memo(({ item, state }: { item: Item; state: string }) =>
@@ -36,8 +44,10 @@ function near(target: Element, x: number, y: number) {
   return null
 }
 
-export function Stage({ game, glow, shake, blockers, arrive, onTap, onPeek, onView, onMove, api, orders, room, top }: {
+export function Stage({ game, glow, shake, blockers, arrive, onTap, onPeek, onView, onMove, api, orders, room, top, done }: {
   game: Game; glow: number | null; shake: number | null; blockers: number[]; orders: number; room: Room
+  /** những ngăn đã bay tới kệ */
+  done: Kind[]
   /** món đang bay từ khay về chỗ cũ, chưa hiện vội */
   arrive: number | null
   /** chiều cao phần ngăn kéo và khay đang nổi trên phòng */
@@ -51,23 +61,22 @@ export function Stage({ game, glow, shake, blockers, arrive, onTap, onPeek, onVi
   const { width: W, height: H, items, wood = [] } = game.board
 
   /* ---------- camera: tính trong engine/camera, vẽ thẳng vào style nên không phải dựng lại trang mỗi khung hình ---------- */
-  const cam = useRef<Camera>(null as never), raf = useRef(0), box = useRef({ left: 0, top: 0, w: 1, h: 1 })
+  const cam = useRef<Camera>(null as never), box = useRef({ left: 0, top: 0, w: 1, h: 1 })
   const frame = () => ({ w: box.current.w, h: box.current.h, top, W, H, cut: CUT, max: MAX_ZOOM })
   cam.current ??= new Camera(frame())
-  const paint = () => { const v = cam.current.view; world.current!.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.k})` }
+  const paint = (v = cam.current.view) => { world.current!.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.k})` }
   const rest = () => { world.current?.classList.remove('moving'); onView(cam.current.view.k <= cam.current.fit * 1.05) }
-  const run = useCallback(() => {
-    world.current!.classList.add('moving')
-    if (raf.current) return
-    let last = performance.now()
-    const loop = (now: number) => {
-      const on = cam.current.step(calm() ? 1e4 : Math.min(34, Math.max(1, now - last))); last = now
-      paint()
-      raf.current = on ? requestAnimationFrame(loop) : 0
-      if (!on) rest()
-    }
-    raf.current = requestAnimationFrame(loop)
-  }, [])
+  const drive = useRef<System>(null as never), past = useRef<View>(cam.current.view)
+  drive.current ??= {
+    step: (dt) => { past.current = cam.current.view; cam.current.step(soft() ? 1e4 : dt) },
+    // vẽ xen giữa hai bước tính, nên màn 90 hay 144 hình/giây cũng mượt
+    draw: (q) => {
+      const a = past.current, b = cam.current.view
+      if (!cam.current.moving) { stop(drive.current); past.current = b; paint(); rest(); return }
+      paint({ x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q, k: a.k + (b.k - a.k) * q })
+    },
+  }
+  const run = useCallback(() => { world.current!.classList.add('moving'); past.current = cam.current.view; start(drive.current) }, [])
   const fly = (v: View, ms?: number) => { cam.current.flyTo(v, false, ms); run() }
   /** cỡ nhìn rõ món nhỏ, bắt đầu từ mép trên của phòng; muốn xem hết thì chụm lại */
   const home = (full: boolean): View => { const k = full ? cam.current.fit : Math.max(cam.current.fit, 0.92); return { k, x: box.current.w / 2 - W * 0.48 * k, y: top - CUT * k } }
@@ -81,16 +90,16 @@ export function Stage({ game, glow, shake, blockers, arrive, onTap, onPeek, onVi
     if (shown.current === game.board) { paint(); return }
     shown.current = game.board; before.current = null; setPeek(null)
     cam.current.jump(home(true)); paint(); setEnter(true)
-    const t = setTimeout(() => { if (!pts.current.size && !cam.current.moving) fly(home(false), 900) }, calm() ? 0 : 980)
+    const t = setTimeout(() => { if (!pts.current.size && !cam.current.moving) fly(home(false), 900) }, soft() ? 0 : 980)
     const u = setTimeout(() => setEnter(false), 1100)
     timers.current = [t, u]
   }, [game.board, top])
   const timers = useRef<number[]>([])
-  useEffect(() => () => { cancelAnimationFrame(raf.current); raf.current = 0; timers.current.forEach(clearTimeout) }, [])
+  useEffect(() => () => { stop(drive.current); timers.current.forEach(clearTimeout) }, [])
 
   const latest = useRef({ measure }); latest.current = { measure }
   useEffect(() => {
-    const s = el.current!, ro = new ResizeObserver(() => { latest.current.measure(); paint() })
+    const s = el.current!, ro = new ResizeObserver(() => { latest.current.measure(); past.current = cam.current.view; paint() })
     ro.observe(s)
     const wheel = (e: WheelEvent) => {
       e.preventDefault(); before.current = null
@@ -118,8 +127,21 @@ export function Stage({ game, glow, shake, blockers, arrive, onTap, onPeek, onVi
     // món nằm khuất ngoài màn hình hoặc sau ngăn kéo thì mới cần đưa khung hình tới
     sees: (id) => { const p = spot(id), x = p.x - box.current.left, y = p.y - box.current.top; return x > 24 && x < box.current.w - 24 && y > top + 10 && y < box.current.h - 20 },
     rect: (id) => el.current?.querySelector(`[data-id="${id}"] use`)?.getBoundingClientRect(),
-    spot, middle: () => ({ x: box.current.left + box.current.w / 2, y: box.current.top + (box.current.h + top) / 2 }),
-  }), [items, top, W, H])
+    spot,
+    rack: (i) => {
+      const s = rackSpot(room, i, orders), v = cam.current.view, x = v.x + s.x * v.k, y = v.y + s.y * v.k
+      return x > 10 && x < box.current.w - 10 && y > top + 12 && y < box.current.h - 10 ? { x: box.current.left + x, y: box.current.top + y, k: s.k * v.k } : null
+    },
+    nudge: (id) => {
+      const a = items[id]
+      items.map((b) => ({ b, d: Math.hypot(b.x - a.x, b.y - a.y) })).filter(({ b, d }) => b.id !== id && d < 105).sort((p, q) => p.d - q.d).slice(0, 9).forEach(({ b, d }) => {
+        const s = 1 - d / 120, dx = ((b.x - a.x) / (d || 1)) * 12 * s
+        wobble(el.current!.querySelector(`[data-id="${b.id}"] .body`), [{ transform: 'none' }, { transform: `translate(${dx}px,${-20 * s}px) rotate(${dx * 0.9}deg)`, offset: 0.3 }, { transform: `translate(0,0) scale(${1 + 0.1 * s},${1 - 0.12 * s})`, offset: 0.62 }, { transform: `translate(0,${-5 * s}px)`, offset: 0.8 }, { transform: 'none' }], 430, d * 0.8)
+      })
+    },
+    punch: () => { if (!soft()) wobble(el.current, [{ transform: 'none' }, { transform: 'scale(1.022)', offset: 0.25 }, { transform: 'scale(.995)', offset: 0.6 }, { transform: 'none' }], 340) },
+    middle: () => ({ x: box.current.left + box.current.w / 2, y: box.current.top + (box.current.h + top) / 2 }),
+  }), [items, top, W, H, room, orders])
 
   // một ngón: chạm, kéo hoặc giữ để soi; hai ngón: vừa kéo vừa phóng
   const hold = useRef(0)
@@ -194,8 +216,8 @@ export function Stage({ game, glow, shake, blockers, arrive, onTap, onPeek, onVi
   return (<>
     <div ref={el} className="stage" role="group" aria-label="Căn phòng đang bừa" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       <div className="cam" ref={world}><svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
-        <g id="phong"><RoomArt room={room} width={W} />
-        <Shelf room={room} width={W} done={game.done} total={orders} />
+        <g id="phong"><RoomArt room={room} />
+        <Shelf room={room} done={done} total={orders} />
         <g className={enter ? 'enter' : ''}>{items.map((it, n) => <Fragment key={it.id}>{planks(n)}{gone.has(it.id) ? null :
           <Piece item={it} state={(free.has(it.id) ? '' : 'under ') + (it.id === glow ? 'glow ' : '') + (it.id === shake ? 'shake ' : '') + (blockers.includes(it.id) ? 'over ' : '') + (fresh.includes(it.id) ? 'fresh ' : '') + (it.id === arrive ? 'arrive ' : '') + (it.id === peek?.id ? 'thin' : '')} />}</Fragment>)}{planks(items.length)}</g></g>
       </svg></div>

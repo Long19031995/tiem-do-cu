@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { createLevel, LEVELS, MAX_HIDDEN } from '../src/engine/levels'
 import { KINDS } from '../src/engine/kinds'
-import { fits, hiddenBy, inFront, paintOrder, partsOf, project, solidOf } from '../src/engine/room'
+import { fits, hiddenBy, inFront, paintOrder, partsOf, project, solidOf, type Room } from '../src/engine/room'
 
-const room = LEVELS[0].room
+/** phòng thử: một tủ đặc, một bàn có chân */
+const room: Room = { ...LEVELS[0].room, boxes: [{ u: 0, v: 14, w: 96, d: 200, h: 128, look: 'wood' }, { u: 170, v: 150, w: 170, d: 130, h: 84, look: 'pale', legs: true }] }
 
 describe('phối cảnh phòng', () => {
   it('chiếu song song: cùng một cạnh thì xa gần đều dài như nhau', () => {
@@ -43,6 +44,19 @@ describe('phối cảnh phòng', () => {
   })
   it('mọi khối đồ gỗ đều được vẽ đúng một lần', () => {
     LEVELS.forEach((l, i) => expect(createLevel(i, 3).board.wood).toHaveLength(l.room.boxes.flatMap(partsOf).length))
+  })
+  it('kệ nhiều tầng: món nằm được ở tầng giữa, không chạm tầng trên; tấm trên vẽ sau món bên dưới', () => {
+    const shelf = (h: number) => ({ u: 0, v: 0, w: 200, d: 60, h, z: h - 9, look: 'wood' as const })
+    const r: Room = { ...room, boxes: [shelf(12), shelf(92)] }, lamp = solidOf(KINDS.lamp, 100, 30, 12)
+    expect(fits(r, lamp, 0)).toBe(true)
+    expect(fits({ ...r, boxes: [shelf(12), shelf(60)] }, lamp, 0)).toBe(false)
+    expect(inFront(partsOf(r.boxes[1])[0], lamp)).toBe(true)
+  })
+  it('ba màn khác nhau về bố cục: tỉ lệ khung, số tầng, chủ đề', () => {
+    const shape = LEVELS.map((l) => l.width / l.height)
+    expect(shape[1]).toBeGreaterThan(1.1); expect(shape[2]).toBeLessThan(0.7)
+    expect(new Set(LEVELS.map((l) => l.room.theme)).size).toBe(LEVELS.length)
+    LEVELS.slice(1).forEach((l) => expect(new Set(l.room.boxes.filter((b) => !b.bare).map((b) => b.h)).size).toBeGreaterThan(4))
   })
   it('món to món nhỏ đúng tỉ lệ ngoài đời, và đồ gỗ lúc nào cũng to hơn đồ vật', () => {
     const big = (k: keyof typeof KINDS) => KINDS[k].rx * KINDS[k].ry

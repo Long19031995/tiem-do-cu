@@ -31,11 +31,17 @@ export interface Game {
 }
 
 export type TapResult =
-  | { type: 'order'; slot: number; completed: boolean }
+  | { type: 'order'; slot: number; completed: boolean; order: number; then: Step[] }
   | { type: 'tray'; index: number }
   | { type: 'blocked'; by: number[] }
   | { type: 'full' }
   | { type: 'ignored' }
+
+/** Những việc xảy ra tiếp sau một lần nhặt, đúng thứ tự, để phần hình diễn lại từng bước. */
+export type Step =
+  | { type: 'done'; slot: number; order: Order }
+  | { type: 'next'; slot: number; order: Order | null }
+  | { type: 'fill'; slot: number; order: number; id: number; from: 'tray' | 'store' }
 
 /* ---------- che khuất ---------- */
 
@@ -113,7 +119,7 @@ const kindOf = (g: Game, id: number) => g.board.items[id].kind
 const slotFor = (g: Game, kind: Kind) => g.active.findIndex((o) => o?.kind === kind)
 
 /** Giỏ đầy thì thay giỏ mới, rồi món trong khay tự nhảy vào nếu khớp. */
-function settle(g: Game): Game {
+function settle(g: Game, log: Step[] = []): Game {
   const s: Game = { ...g, active: [...g.active], queue: [...g.queue], tray: [...g.tray], store: [...g.store], done: [...g.done] }
   for (let changed = true; changed;) {
     changed = false
@@ -124,6 +130,7 @@ function settle(g: Game): Game {
         // tránh hai ngăn cùng loại một lúc nếu còn loại khác
         const other = s.queue.findIndex((q) => !s.active.some((a, j) => j !== i && a?.kind === q.kind))
         s.active[i] = s.queue.splice(Math.max(0, other), 1)[0] ?? null
+        log.push({ type: 'done', slot: i, order: o }, { type: 'next', slot: i, order: s.active[i] })
         changed = true
       }
     }
@@ -132,6 +139,7 @@ function settle(g: Game): Game {
       if (slot < 0) continue
       const o = s.active[slot]!
       s.active[slot] = { ...o, got: o.got + 1 }
+      log.push({ type: 'fill', slot, order: o.id, id, from: s.tray.includes(id) ? 'tray' : 'store' })
       s.tray = s.tray.filter((t) => t !== id)
       s.store = s.store.filter((t) => t !== id)
       changed = true
@@ -162,7 +170,8 @@ export function tap(g: Game, id: number): { game: Game; result: TapResult } {
     const o = g.active[slot]!
     const active = [...g.active]
     active[slot] = { ...o, got: o.got + 1 }
-    return { game: settle({ ...next, active }), result: { type: 'order', slot, completed: o.got + 1 === o.need } }
+    const then: Step[] = [], game = settle({ ...next, active }, then)
+    return { game, result: { type: 'order', slot, completed: o.got + 1 === o.need, order: o.id, then } }
   }
   if (g.tray.length >= TRAY_SIZE) return { game: g, result: { type: 'full' } }
   return { game: settle({ ...next, tray: [...g.tray, id] }), result: { type: 'tray', index: g.tray.length } }

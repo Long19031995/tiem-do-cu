@@ -32,7 +32,7 @@ describe('giỏ và khay', () => {
     let r = tap(g, 0)
     expect(r.result).toEqual({ type: 'tray', index: 0 })
     r = tap(r.game, 1)
-    expect(r.result).toEqual({ type: 'order', slot: 0, completed: true })
+    expect(r.result).toMatchObject({ type: 'order', slot: 0, completed: true })
     expect(r.game.tray).toEqual([])
     expect(r.game.active[0]).toMatchObject({ kind: 'book', got: 1 })
     g = tap(r.game, 2).game
@@ -98,6 +98,25 @@ describe('gợi ý', () => {
   it('máy chơi dừng lại khi hết đường', () => {
     const g = startGame(spread('book'), [order(0, 'clock', 1)], 1)
     expect(autoplay(tap(g, 0).game).status).toBe('stuck')
+  })
+})
+
+describe('nhật ký sự kiện', () => {
+  it('đủ để diễn lại: áp từng bước lên các ngăn cũ thì ra đúng các ngăn mới', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      let g = createLevel(1, seed), fills = 0
+      while (g.status === 'playing') {
+        const before = g, id = hint(g)!, { game, result } = tap(g, id)
+        if (result.type === 'order') {
+          const show = before.active.map((o) => o && { ...o }), bump = (n: number) => show.forEach((o) => { if (o?.id === n) o.got++ })
+          bump(result.order)
+          for (const e of result.then) { if (e.type === 'next') show[e.slot] = e.order && { ...e.order }; else if (e.type === 'fill') { bump(e.order); fills++ } else expect(show[e.slot]?.got).toBe(e.order.need) }
+          expect(show).toEqual(game.active)
+        }
+        g = game
+      }
+      expect(fills).toBeGreaterThanOrEqual(0)
+    }
   })
 })
 

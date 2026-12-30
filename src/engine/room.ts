@@ -3,18 +3,26 @@ const COS = Math.cos(Math.PI / 6), SIN = 0.5
 export type P2 = [number, number]
 /** legs: bàn có chân; bare: chỗ không để đồ lên được, như lưng ghế.
  * u: dọc tường phải, v: dọc tường trái, h: cao. x0/y0 là góc phòng trên màn hình. */
-export interface Box { u: number; v: number; w: number; d: number; h: number; look: 'wood' | 'dark' | 'cloth' | 'pale'; legs?: boolean; bare?: boolean }
-export interface Room { x0: number; y0: number; boxes: Box[]; wall: string; wall2: string; floor: string; line: string; rug: string; window: boolean }
+export interface Box { u: number; v: number; w: number; d: number; h: number; look: Look; legs?: boolean; bare?: boolean
+  /** cao độ của đáy, cho tấm kệ và thùng chồng lên thùng; h luôn là cao độ mặt trên */
+  z?: number
+  /** kiểu trang trí; front là mặt quay ra phòng: 'v' cho đồ dựa tường phải */
+  art?: 'counter' | 'stove' | 'plain' | 'hearth' | 'crate' | 'trunk'; front?: 'v' }
+export type Look = 'wood' | 'dark' | 'pale' | 'coral' | 'walnut' | 'mustard' | 'plum' | 'brick' | 'crate' | 'leather'
+export interface Room { x0: number; y0: number; boxes: Box[]; wall: string; wall2: string; floor: string; line: string; rug: string
+  theme: 'kitchen' | 'study' | 'attic'
+  /** kệ trên tường phải để bày những ngăn đã xong */
+  rack: { from: number; to: number; z: number[] } }
 
 export const project = (r: Pick<Room, 'x0' | 'y0'>, u: number, v: number, z = 0): P2 => [r.x0 + (u - v) * COS, r.y0 + (u + v) * SIN - z]
 
 export function faces(r: Room, b: Box) {
   const p = (u: number, v: number, z: number) => project(r, u, v, z)
-  const { u, v, w, d, h } = b
+  const { u, v, w, d, h, z = 0 } = b
   return {
     top: [p(u, v, h), p(u + w, v, h), p(u + w, v + d, h), p(u, v + d, h)],
-    left: [p(u, v + d, h), p(u + w, v + d, h), p(u + w, v + d, 0), p(u, v + d, 0)],
-    right: [p(u + w, v, h), p(u + w, v + d, h), p(u + w, v + d, 0), p(u + w, v, 0)],
+    left: [p(u, v + d, h), p(u + w, v + d, h), p(u + w, v + d, z), p(u, v + d, z)],
+    right: [p(u + w, v, h), p(u + w, v + d, h), p(u + w, v + d, z), p(u + w, v, z)],
   }
 }
 
@@ -35,7 +43,7 @@ export const SLAB = 14, LEG = 14
 /** Đồ gỗ tách thành từng khối: bàn có chân là bốn chân và một mặt, để đồ chui được xuống gầm. */
 export function partsOf(b: Box): Solid[] {
   const s = (u: number, v: number, w: number, d: number, z0: number, z1: number): Solid => ({ u0: b.u + u, u1: b.u + u + w, v0: b.v + v, v1: b.v + v + d, z0, z1 })
-  if (!b.legs) return [s(0, 0, b.w, b.d, 0, b.h)]
+  if (!b.legs) return [s(0, 0, b.w, b.d, b.z ?? 0, b.h)]
   const a = 5, w = b.w - LEG - a, d = b.d - LEG - a, z = b.h - SLAB
   return [s(a, a, LEG, LEG, 0, z), s(w, a, LEG, LEG, 0, z), s(a, d, LEG, LEG, 0, z), s(w, d, LEG, LEG, 0, z), s(0, 0, b.w, b.d, z, b.h)]
 }
