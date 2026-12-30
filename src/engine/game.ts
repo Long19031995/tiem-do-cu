@@ -4,7 +4,7 @@ export const TRAY_SIZE = 5
 /** Món chỉ bị chặn khi phần bị che vượt mức này; chạm nhẹ mép thì vẫn nhấc được. */
 export const BLOCK_RATIO = 0.25
 
-export interface Item { id: number; kind: Kind; variant: number; x: number; y: number; rot: number }
+export interface Item { id: number; kind: Kind; variant: number; x: number; y: number; rot: number; flip?: boolean }
 export interface Order { id: number; kind: Kind; need: number; got: number }
 export type Status = 'playing' | 'won' | 'stuck'
 

@@ -139,8 +139,12 @@ const SIL: Record<Kind, [fill: string, tube?: string, width?: number]> = {
 const Sil = ({ kind }: { kind: Kind }) => { const [fill, tube, w] = SIL[kind]; return <><path d={fill} />{tube && <path d={tube} className="tube" style={{ '--w': w } as CSSProperties} />}</> }
 
 /** Bóng đổ, viền báo hiệu (chỉ hiện khi cần), hình màu, rồi lớp phủ tối cho món đang bị đè. */
-export function Shape({ kind, variant = 0 }: { kind: Kind; variant?: number }) {
-  return <><g className="cast" transform="translate(4 6)"><Sil kind={kind} /></g><g className="edge"><Sil kind={kind} /></g>{DRAW[kind](PAL[kind][variant])}<g className="shade"><Sil kind={kind} /></g></>
+/** đồ dẹt để trong phòng thì nằm trên mặt phẳng, còn trên ngăn và khay thì dựng thẳng cho dễ nhận */
+const LIE: Partial<Record<Kind, string>> = { record: 'scale(1 .6)', key: 'scale(1 .68) rotate(-58)' }
+
+export function Shape({ kind, variant = 0, lie = false }: { kind: Kind; variant?: number; lie?: boolean }) {
+  const art = <><g className="cast" transform="translate(4 6)"><Sil kind={kind} /></g><g className="edge"><Sil kind={kind} /></g>{DRAW[kind](PAL[kind][variant])}<g className="shade"><Sil kind={kind} /></g></>
+  return lie && LIE[kind] ? <g transform={LIE[kind]}>{art}</g> : art
 }
 
 export const Icon = ({ kind, variant }: { kind: Kind; variant?: number }) =>

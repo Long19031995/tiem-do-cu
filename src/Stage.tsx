@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { KINDS } from './engine/kinds'
 import type { Room } from './engine/room'
 import { Shelf, RoomArt } from './RoomArt'
 import { freeItems, type Game, type Item } from './engine/game'
@@ -8,8 +9,8 @@ type View = { x: number; y: number; k: number }
 export interface StageApi { focus(id: number): void; overview(): void; back(): void; sees(id: number): boolean; rect(id: number): DOMRect | undefined }
 
 const Piece = memo(({ item, state }: { item: Item; state: string }) =>
-  <g data-id={item.id} className={`piece ${state}`} transform={`translate(${item.x} ${item.y}) rotate(${item.rot})`}>
-    <g className="body"><Shape kind={item.kind} variant={item.variant} /></g>
+  <g data-id={item.id} className={`piece ${state}`} transform={`translate(${item.x} ${item.y}) rotate(${item.rot}) scale(${KINDS[item.kind].size * (item.flip ? -1 : 1)} ${KINDS[item.kind].size})`}>
+    <g className="body"><Shape kind={item.kind} variant={item.variant} lie /></g>
   </g>)
 
 /** Phần tường trên cùng của phòng được phép nằm khuất sau ngăn kéo và khay. */

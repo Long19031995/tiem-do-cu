@@ -1,20 +1,24 @@
-/** rx, ry: nửa bề ngang và bề cao của món đồ, dùng để tính che khuất. */
+/**
+ * size: tỉ lệ so với hình vẽ gốc, để món to món nhỏ đúng như ngoài đời (chìa khoá nhỏ hơn radio).
+ * rx, ry: nửa bề ngang và bề cao khi đặt trong phòng, đã nhân tỉ lệ. flat: món nằm dẹt trên mặt phẳng.
+ */
+const kind = (name: string, rx: number, ry: number, size: number, flat = false) => ({ name, size, flat, rx: Math.round(rx * size), ry: Math.round(ry * size) })
 export const KINDS = {
-  teapot: { name: 'Ấm trà', rx: 56, ry: 42 },
-  clock: { name: 'Đồng hồ', rx: 44, ry: 50 },
-  radio: { name: 'Radio', rx: 52, ry: 44 },
-  camera: { name: 'Máy ảnh', rx: 48, ry: 40 },
-  book: { name: 'Sách', rx: 54, ry: 40 },
-  lamp: { name: 'Đèn dầu', rx: 32, ry: 58 },
-  vase: { name: 'Bình hoa', rx: 36, ry: 54 },
-  hat: { name: 'Mũ', rx: 58, ry: 36 },
-  record: { name: 'Đĩa nhạc', rx: 50, ry: 50 },
-  yarn: { name: 'Cuộn len', rx: 46, ry: 42 },
-  key: { name: 'Chìa khoá', rx: 26, ry: 56 },
-  bell: { name: 'Chuông', rx: 42, ry: 48 },
-  cup: { name: 'Tách trà', rx: 46, ry: 36 },
-  doll: { name: 'Búp bê gỗ', rx: 34, ry: 56 },
-} as const
+  teapot: kind('Ấm trà', 56, 42, 1.0),
+  clock: kind('Đồng hồ', 44, 50, 0.86),
+  radio: kind('Radio', 52, 46, 1.08),
+  camera: kind('Máy ảnh', 48, 40, 0.82),
+  book: kind('Sách', 54, 40, 0.95, true),
+  lamp: kind('Đèn dầu', 32, 58, 1.04),
+  vase: kind('Bình hoa', 34, 54, 1.12),
+  hat: kind('Mũ', 56, 34, 1.08),
+  record: kind('Đĩa nhạc', 50, 31, 1.06, true),
+  yarn: kind('Cuộn len', 42, 40, 0.76),
+  key: kind('Chìa khoá', 49, 36, 0.68, true),
+  bell: kind('Chuông', 41, 49, 0.78),
+  cup: kind('Tách trà', 46, 34, 0.76),
+  doll: kind('Búp bê gỗ', 31, 54, 0.96),
+}
 
 export type Kind = keyof typeof KINDS
 export const ALL_KINDS = Object.keys(KINDS) as Kind[]

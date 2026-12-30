@@ -16,6 +16,8 @@ function Furniture({ room, b, id }: { room: Room; b: Box; id: string }) {
   const f = faces(room, b), [top, left, right, deep] = LOOK[b.look], soft = b.look === 'cloth'
   const T = (u: number, v: number) => project(room, b.u + u, b.v + v, b.h), L = (u: number, z: number) => project(room, b.u + u, b.v + b.d, z), R = (v: number, z: number) => project(room, b.u + b.w, b.v + v, z)
   const g = (u: number, v: number) => project(room, b.u + u, b.v + v)
+  if (b.legs) return <Table room={room} b={b} id={id} />
+  const rows = b.h > 120 ? [[0.52, 1], [0, 0.5]] : [[0, 1]]
   const n = Math.max(1, Math.round(b.d / 130)), cells = Array.from({ length: n }, (_, i) => [(b.d / n) * i, (b.d / n) * (i + 1)] as const)
   return <g strokeLinejoin="round">
     <defs><linearGradient id={id + 't'} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".38" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
@@ -24,11 +26,31 @@ function Furniture({ room, b, id }: { room: Room; b: Box; id: string }) {
     <polygon points={pts(f.left)} fill={left} /><polygon points={pts(f.left)} fill={`url(#${id}s)`} {...RIM} />
     <polygon points={pts(f.right)} fill={right} /><polygon points={pts(f.right)} fill={`url(#${id}s)`} {...RIM} />
     {soft ? cells.slice(1).map(([a]) => <polyline key={a} points={pts([T(0, a), T(b.w, a), R(a, 0)])} fill="none" stroke={deep} strokeWidth="3" opacity=".7" />)
-      : <>{cells.map(([a, e]) => { const [x, y] = R((a + e) / 2, b.h - 30); return <g key={a}><polygon points={pts([R(a + 10, b.h - 14), R(e - 10, b.h - 14), R(e - 10, 12), R(a + 10, 12)])} fill="#fff" fillOpacity=".12" stroke={deep} strokeWidth="2.200" /><circle cx={x} cy={y + 1.500} r="5.500" fill="#7d4f38" opacity=".5" /><circle cx={x} cy={y} r="5" fill="#f5c85e" stroke="#7d4f38" strokeWidth="1.600" /></g> })}
-        <polygon points={pts([L(10, b.h - 14), L(b.w - 10, b.h - 14), L(b.w - 10, 12), L(10, 12)])} fill="#fff" fillOpacity=".1" stroke={deep} strokeWidth="2" /></>}
+      : <>{rows.map(([lo, hi]) => { const z0 = b.h * lo + (lo ? 5 : 12), z1 = b.h * hi - (hi === 1 ? 13 : 5); return <g key={lo}>
+        {cells.map(([a, e]) => { const [x, y] = R((a + e) / 2, (z0 + z1) / 2 + 4); return <g key={a}><polygon points={pts([R(a + 10, z1), R(e - 10, z1), R(e - 10, z0), R(a + 10, z0)])} fill="#fff" fillOpacity=".13" stroke={deep} strokeWidth="2.200" /><circle cx={x} cy={y + 2} r="6.500" fill="#7d4f38" opacity=".5" /><circle cx={x} cy={y} r="6" fill="#f5c85e" stroke="#7d4f38" strokeWidth="1.800" /></g> })}
+        <polygon points={pts([L(10, z1), L(b.w - 10, z1), L(b.w - 10, z0), L(10, z0)])} fill="#fff" fillOpacity=".1" stroke={deep} strokeWidth="2" /></g> })}</>}
     <polygon points={pts(f.top)} fill={top} /><polygon points={pts(f.top)} fill={`url(#${id}t)`} {...RIM} />
     {!soft && [0.22, 0.48, 0.74].map((t) => <path key={t} d={`M${T(b.w * t, 14).join(' ')}Q${T(b.w * (t + 0.09), b.d * 0.4).join(' ')} ${T(b.w * t, b.d * 0.62).join(' ')}T${T(b.w * (t + 0.03), b.d - 14).join(' ')}`} fill="none" stroke={left} strokeWidth="2" strokeLinecap="round" opacity=".75" />)}
     <polyline points={pts([T(3, b.d - 4), T(b.w - 4, b.d - 4), T(b.w - 4, 3)])} fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="2.500" />
+  </g>
+}
+
+/** Bàn có chân: nhìn thấy sàn bên dưới nên phòng thoáng hơn. */
+function Table({ room, b, id }: { room: Room; b: Box; id: string }) {
+  const [top, left, right] = LOOK[b.look], slab = 20, leg = 20
+  const p = (u: number, v: number, z: number) => project(room, b.u + u, b.v + v, z)
+  const legs = [[6, 6], [b.w - leg - 6, 6], [6, b.d - leg - 6], [b.w - leg - 6, b.d - leg - 6]]
+  return <g strokeLinejoin="round">
+    <defs><linearGradient id={id + 't'} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".38" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient></defs>
+    <polygon points={pts([p(4, 4, 0), p(b.w + 14, 4, 0), p(b.w + 14, b.d + 14, 0), p(4, b.d + 14, 0)])} fill="#6b3a26" opacity=".2" />
+    {legs.map(([u, v]) => <g key={`${u}-${v}`}>
+      <polygon points={pts([p(u, v + leg, b.h - slab), p(u + leg, v + leg, b.h - slab), p(u + leg, v + leg, 0), p(u, v + leg, 0)])} fill={left} {...RIM} />
+      <polygon points={pts([p(u + leg, v, b.h - slab), p(u + leg, v + leg, b.h - slab), p(u + leg, v + leg, 0), p(u + leg, v, 0)])} fill={right} {...RIM} /></g>)}
+    <polygon points={pts([p(0, b.d, b.h), p(b.w, b.d, b.h), p(b.w, b.d, b.h - slab), p(0, b.d, b.h - slab)])} fill={left} {...RIM} />
+    <polygon points={pts([p(b.w, 0, b.h), p(b.w, b.d, b.h), p(b.w, b.d, b.h - slab), p(b.w, 0, b.h - slab)])} fill={right} {...RIM} />
+    <polygon points={pts([p(0, 0, b.h), p(b.w, 0, b.h), p(b.w, b.d, b.h), p(0, b.d, b.h)])} fill={top} /><polygon points={pts([p(0, 0, b.h), p(b.w, 0, b.h), p(b.w, b.d, b.h), p(0, b.d, b.h)])} fill={`url(#${id}t)`} {...RIM} />
+    {[0.22, 0.48, 0.74].map((t) => <path key={t} d={`M${p(b.w * t, 14, b.h).join(' ')}Q${p(b.w * (t + 0.09), b.d * 0.4, b.h).join(' ')} ${p(b.w * t, b.d * 0.62, b.h).join(' ')}T${p(b.w * (t + 0.03), b.d - 14, b.h).join(' ')}`} fill="none" stroke={left} strokeWidth="2" strokeLinecap="round" opacity=".75" />)}
+    <polyline points={pts([p(3, b.d - 4, b.h), p(b.w - 4, b.d - 4, b.h), p(b.w - 4, 3, b.h)])} fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="2.500" />
   </g>
 }
 
@@ -61,13 +83,14 @@ export const RoomArt = memo(({ room, width: W }: { room: Room; width: number }) 
 
 /** Kệ chạy theo tường phải; mỗi ngăn xong thì món đồ hiện lên kệ. */
 export function Shelf({ room, width: W, done, total }: { room: Room; width: number; done: Kind[]; total: number }) {
-  const perRow = Math.max(4, Math.ceil(total / 2)), len = (W - room.x0) / Math.cos(Math.PI / 6) - 50, step = len / perRow
-  const k = Math.min(0.6, step / 92), at = (u: number, v: number, z: number) => project(room, 24 + u, v, z)
+  const perRow = Math.max(4, Math.ceil(total / 2)), from = room.boxes.reduce((m, b) => b.v < 40 ? Math.max(m, b.u + b.w + 12) : m, 24) // kệ bắt đầu sau món đồ gỗ ở góc
+  const len = (W - room.x0) / Math.cos(Math.PI / 6) - 26 - from, step = len / perRow
+  const k = Math.min(0.6, step / 92), at = (u: number, v: number, z: number) => project(room, from + u, v, z)
   return <g>
     {[180, 85].map((z) => <g key={z}>
       <polygon points={pts([at(6, 0, z - 14), at(len, 0, z - 14), at(len, 0, z - 34), at(6, 0, z - 34)])} fill="#7a4226" opacity=".15" />
       <polygon points={pts([at(0, 0, z), at(len, 0, z), at(len, 34, z), at(0, 34, z)])} fill="#efc18a" {...RIM} /><polygon points={pts([at(0, 34, z), at(len, 34, z), at(len, 34, z - 13), at(0, 34, z - 13)])} fill="#c98a50" {...RIM} />
     </g>)}
-    {done.map((kind, i) => { const [x, y] = project(room, 24 + step * ((i % perRow) + 0.5), 17, i < perRow ? 180 : 85); return <g key={i} transform={`translate(${x} ${y - 48 * k}) scale(${k})`}><g className="shelved"><Shape kind={kind} /></g></g> })}
+    {done.map((kind, i) => { const [x, y] = project(room, from + step * ((i % perRow) + 0.5), 17, i < perRow ? 180 : 85); return <g key={i} transform={`translate(${x} ${y - 48 * k}) scale(${k})`}><g className="shelved"><Shape kind={kind} /></g></g> })}
   </g>
 }
