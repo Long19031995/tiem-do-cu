@@ -8,7 +8,7 @@ export interface Level { name: string; note: string; kinds: number; items: numbe
 export const LEVELS: Level[] = [
   { name: 'Góc cửa sổ', note: 'Làm quen với giỏ và khay', kinds: 5, items: 18, baskets: 2, width: 720, height: 900, bury: 0 },
   { name: 'Quầy thu ngân', note: 'Đồ bắt đầu chồng lên nhau', kinds: 9, items: 46, baskets: 2, width: 760, height: 940, bury: 0.15 },
-  { name: 'Gian kho sau nhà', note: 'Chật đồ, có ba giỏ', kinds: 14, items: 84, baskets: 3, width: 1000, height: 1000, bury: 0.18 },
+  { name: 'Kho sau nhà', note: 'Chật đồ, có ba giỏ', kinds: 14, items: 84, baskets: 3, width: 1000, height: 1000, bury: 0.18 },
 ]
 /** Phần tường và kệ phía trên, không đặt đồ. */
 export const WALL = 250

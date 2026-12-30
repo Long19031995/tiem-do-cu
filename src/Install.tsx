@@ -18,7 +18,7 @@ export function Install() {
   }, [])
   if (hide || (!ask && !isIOS())) return null
   return <>
-    <button className="link" onClick={() => { if (ask) { void ask.prompt(); setAsk(null) } else setOpen(true) }}>Cài game</button>
+    <button onClick={() => { if (ask) { void ask.prompt(); setAsk(null) } else setOpen(true) }}>Đưa ra màn hình chính</button>
     {open && <div className="veil over-all"><div className="card" role="dialog" aria-modal="true" aria-labelledby="cai">
       <h2 id="cai">Đưa ra màn hình chính</h2>
       <ol>
