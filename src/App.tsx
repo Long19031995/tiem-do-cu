@@ -185,7 +185,7 @@ export function App({ initial }: { initial: Save }) {
       snd('order', combo - 1)
       const to = mouth(result.slot)
       if (from && to) launch({ kind: it.kind, variant: it.variant, from, to, end: 40 })
-      after(FLIGHT, () => { arrive(result.slot, result.order); if (combo >= 3 && to) shout(to.x + 20, to.y + 104, `x${combo}`, Math.min(46, 28 + combo * 2)) })
+      after(FLIGHT, () => { arrive(result.slot, result.order); if (combo >= 3 && to) shout(to.x + 58, to.y + 8, `x${combo}`, Math.min(40, 26 + combo * 2)) })
       // các bước tiếp theo nối đuôi nhau theo từng ngăn
       const clock = p.clock.map((c) => Math.max(0, c - now)); clock[result.slot] = Math.max(clock[result.slot], FLIGHT)
       let shelf = g.done.length
