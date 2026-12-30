@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createLevel, LEVELS } from '../src/engine/levels'
 import { blockers } from '../src/engine/game'
-import { canRest, faces, project } from '../src/engine/room'
+import { canRest, faces, inside, project } from '../src/engine/room'
 
 const room = LEVELS[0].room
 const middle = (poly: [number, number][]) => [poly.reduce((s, p) => s + p[0], 0) / 4, poly.reduce((s, p) => s + p[1], 0) / 4] as const
@@ -32,5 +32,15 @@ describe('phối cảnh phòng', () => {
     } })
     expect(all).toBeGreaterThan(0)
     expect(wrong / all).toBeLessThan(0.05)
+  })
+  it('đồ được bày cả trên mặt tủ lẫn dưới sàn; đồ đứng thì không nghiêng lưng chừng', () => {
+    LEVELS.forEach((l, i) => { for (let seed = 1; seed <= 10; seed++) {
+      const { items } = createLevel(i, seed).board
+      const onTop = items.filter((o) => l.room.boxes.some((b) => inside(faces(l.room, b).top, o.x, o.y + 24))).length
+      expect(onTop).toBeGreaterThan(0)
+      expect(onTop).toBeLessThan(items.length)
+      const upright = items.filter((o) => !['book', 'record', 'yarn', 'key'].includes(o.kind))
+      expect(upright.every((o) => Math.abs(o.rot) <= 6 || Math.abs(o.rot) >= 68)).toBe(true)
+    } })
   })
 })
