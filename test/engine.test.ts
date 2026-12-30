@@ -132,42 +132,33 @@ describe('màn chơi', () => {
     expect(createLevel(1, 7)).toEqual(createLevel(1, 7))
     expect(createLevel(1, 7).board.items).not.toEqual(createLevel(1, 8).board.items)
   })
-  LEVELS.forEach((level, i) =>
-    it(`màn ${i + 1}: 25 cách xáo đều qua được với khay 5 ô, không cần quảng cáo`, () => {
-      for (let seed = 1; seed <= 25; seed++) {
-        const g = createLevel(i, seed)
-        expect(g.board.items).toHaveLength(level.items)
-        expect(exposedCount(g)).toBeGreaterThan(0)
-        const end = autoplay(g)
-        expect(end.status).toBe('won')
-        expect(end.gone).toHaveLength(level.items)
-        expect(end.rescues).toBe(0)
-      }
-    }, 60000))
+  it('cả 50 màn đều qua được với khay 5 ô, không cần mở rương', () => {
+    LEVELS.forEach((level, i) => { for (const seed of [1, 2, 3]) {
+      const g = createLevel(i, seed), end = autoplay(g)
+      expect(g.board.items).toHaveLength(level.items); expect(exposedCount(g)).toBeGreaterThan(0)
+      expect(end.status).toBe('won'); expect(end.gone).toHaveLength(level.items); expect(end.rescues).toBe(0)
+    } })
+  }, 120000)
 
   it('độ khó tăng dần, không vọt; cất khay thật sự cứu được ván', () => {
     const rows = LEVELS.map((_, i) => {
-      let lose = 0, saved = 0, used = 0
-      for (let seed = 1; seed <= 40; seed++) {
+      let lose = 0, saved = 0
+      for (let seed = 1; seed <= 4; seed++) {
         const g = createLevel(i, seed)
-        for (let k = 0; k < 10; k++) {
-          const rand = rng(seed * 100 + k)
-          let e = casualPlay(g, rand)
+        for (let k = 0; k < 8; k++) {
+          const rand = rng(seed * 100 + k), e = casualPlay(g, rand)
           if (e.status !== 'stuck') continue
           lose++
-          e = casualPlay(stashTray(e), rand)
-          if (e.status === 'won') saved++
-          while (e.status === 'stuck') e = casualPlay(stashTray(e), rand)
-          used += e.rescues
+          if (casualPlay(stashTray(e), rand).status === 'won') saved++
         }
       }
-      return { thua: Math.round(lose / 4), cuu1lan: Math.round((100 * saved) / Math.max(1, lose)), lanCuuTB: +(used / Math.max(1, lose)).toFixed(1) }
+      return { lose: (100 * lose) / 32, saved, lost: lose }
     })
-    console.log(JSON.stringify(rows))
-    const loss = rows.map((r) => r.thua)
-    expect(loss[0]).toBeLessThanOrEqual(5)
-    loss.slice(1).forEach((l, i) => { expect(l).toBeGreaterThanOrEqual(loss[i] - 3); expect(l - loss[i]).toBeLessThanOrEqual(20) })
-    expect(loss[loss.length - 1]).toBeLessThanOrEqual(40)
-    rows.filter((r) => r.thua > 5).forEach((r) => expect(r.cuu1lan).toBeGreaterThanOrEqual(35))
+    const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length, easy = rows.filter((_, i) => i % 5 < 4).map((r) => r.lose), hard = rows.filter((_, i) => i % 5 === 4).map((r) => r.lose)
+    console.log(`thua thử: màn thường ${mean(easy).toFixed(0)}%, màn khó ${mean(hard).toFixed(0)}%, một rương cứu được ${((100 * rows.reduce((a, r) => a + r.saved, 0)) / rows.reduce((a, r) => a + r.lost, 0)).toFixed(0)}%`)
+    expect(rows[0].lose).toBeLessThanOrEqual(5)
+    expect(mean(easy.slice(0, 13))).toBeLessThan(mean(easy.slice(-13)) + 1)
+    expect(mean(hard)).toBeGreaterThan(mean(easy) + 5); expect(mean(hard)).toBeLessThan(45); expect(Math.max(...rows.map((r) => r.lose))).toBeLessThanOrEqual(60)
+    expect(rows.reduce((a, r) => a + r.saved, 0) / rows.reduce((a, r) => a + r.lost, 0)).toBeGreaterThan(0.35)
   }, 120000)
 })

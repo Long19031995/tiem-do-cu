@@ -1,7 +1,7 @@
 import { Fragment, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from 'react'
 import { Camera, type View } from './engine/camera'
 import { KINDS, touches } from './engine/kinds'
-import { outline, partsOf, type Room } from './engine/room'
+import { partsOf, silhouette, type Room } from './engine/room'
 import { freeItems, type Board, type Game, type Item } from './engine/game'
 import { ROOMS, SPRITES } from './art'
 import { soft, wobble } from './fx'
@@ -36,7 +36,7 @@ const MAX_ZOOM = 2.6
 /** Đồ gỗ cần vẽ lại đè lên đồ vật: chỉ những khối thật sự có món nằm phía sau. Mỗi khối là một mảnh cắt từ chính hình căn phòng. */
 function covers(board: Board, room: Room) {
   return (board.wood ?? []).flatMap((w) => {
-    const pts = outline(room, partsOf(room.boxes[w.box])[w.part]), xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1])
+    const pts = silhouette(room, room.boxes[w.box], partsOf(room.boxes[w.box])[w.part]), xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1])
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
     const behind = board.items.slice(0, w.at).some((i) => { const k = KINDS[i.kind]; return i.x + k.rx > x0 && i.x - k.rx < x1 && i.y + k.ry > y0 && i.y - k.ry < y1 })
     return behind ? [{ at: w.at, id: `go${w.box}-${w.part}`, d: pts.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' ') }] : []
@@ -195,13 +195,13 @@ export function Stage({ game, glow, shake, blockers, arrive, onTap, onView, onMo
   }, [game.gone, game.board])
 
   const wood = useMemo(() => covers(game.board, room), [game.board, room])
-  const planks = (at: number) => wood.filter((w) => w.at === at).map((w) => <image key={w.id} href={ROOMS[room.art]} y={-SKY} width={W} height={H + SKY} clipPath={`url(#${w.id})`} />)
+  const planks = (at: number) => wood.filter((w) => w.at === at).map((w) => <image key={w.id} href={ROOMS(room.art)} y={-SKY} width={W} height={H + SKY} clipPath={`url(#${w.id})`} />)
   return <div ref={el} className="stage" role="group" aria-label="Căn phòng đang bừa" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-    <img className="far" src={ROOMS[room.art]} alt="" />
+    <img className="far" src={ROOMS(room.art)} alt="" />
     <div className="world" ref={world}><svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
       <defs><radialGradient id="bong"><stop offset=".35" stopColor="#6b3a2a" stopOpacity=".42" /><stop offset="1" stopColor="#6b3a2a" stopOpacity="0" /></radialGradient>
         {wood.map((w) => <clipPath key={w.id} id={w.id}><polygon points={w.d} /></clipPath>)}</defs>
-      <image href={ROOMS[room.art]} y={-SKY} width={W} height={H + SKY} />
+      <image href={ROOMS(room.art)} y={-SKY} width={W} height={H + SKY} />
       <g className={enter ? 'enter' : ''}>{items.map((it, n) => <Fragment key={it.id}>{planks(n)}{gone.has(it.id) ? null :
         <Piece item={it} state={(free.has(it.id) ? '' : 'under ') + (it.id === glow ? 'glow ' : '') + (it.id === shake ? 'shake ' : '') + (blockers.includes(it.id) ? 'over ' : '') + (fresh.includes(it.id) ? 'fresh ' : '') + (it.id === arrive ? 'arrive ' : '')} />}</Fragment>)}{planks(items.length)}</g>
     </svg></div>

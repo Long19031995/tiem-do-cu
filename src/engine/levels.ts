@@ -1,9 +1,12 @@
 import { autoplay, blockers, freeItems, startGame, type Board, type Game, type Item, type Order } from './game'
 import { KINDS, type Kind } from './kinds'
+import { TUNE } from './tune'
+import { WORLDS } from './worlds'
+import { ROOMS } from './rooms'
 import { centre, fits, hiddenBy, outline, paintOrder, partsOf, solidOf, type Box, type Room, type Solid } from './room'
 
-export interface Level { name: string; note: string; kinds: number; items: number; baskets: number; width: number; height: number
-  /** 0–1: tỉ lệ ngăn kéo cố ý hỏi loại đang bị vùi thay vì loại đang lộ */
+export interface Level { name: string; world: number; kinds: number; items: number; baskets: number; width: number; height: number
+  /** 0–1: tỉ lệ thùng cố ý hỏi loại đang bị vùi thay vì loại đang lộ */
   bury: number
   /** phần đồ dồn thành đống, 0 đến 0.8; càng cao càng khó */
   pile: number
@@ -11,32 +14,20 @@ export interface Level { name: string; note: string; kinds: number; items: numbe
   loose: number
   /** phần đồ nằm trên đồ gỗ */
   top: number
-  /** những loại hợp với căn phòng */
+  /** màn khó cuối vùng, thưởng nhiều hơn */
+  hard: boolean
+  /** mất điện: chỉ thấy quanh ngọn đèn đi theo ngón tay */
+  dark: boolean
+  /** những loại hợp với cảnh */
   pool: Kind[]
   room: Room }
 
-const box = (u: number, v: number, w: number, d: number, h: number, more: Partial<Box> = {}): Box => ({ u, v, w, d, h, ...more })
-const table = (u: number, v: number, w: number, d: number, h: number) => box(u, v, w, d, h, { legs: true })
 const W = 756, H = 1190
-
-/** Ba màn, ba bố cục: bếp có quầy dài và bàn cao chui được xuống gầm; phòng khách quây quanh sofa; phòng ngủ bị chiếc giường lớn chắn giữa. */
-export const LEVELS: Level[] = [
-  { name: 'Căn bếp', note: 'Quầy dài, gầm bàn giấu được đồ', kinds: 5, items: 18, baskets: 2, width: W, height: H, bury: 0, pile: 0.15, loose: 0.95, top: 0.55,
-    pool: ['pot', 'kettle', 'toaster', 'bread', 'pumpkin', 'banana', 'eggs', 'cheese', 'teapot', 'melon'],
-    room: { x0: 250, y0: 600, art: 'bep', wall: '#ffe7c0', floor: '#fbdcbd', boxes: [
-      box(0, 140, 105, 120, 235), box(20, 0, 140, 105, 130), box(160, 0, 120, 105, 130), box(280, 0, 160, 105, 130), box(300, 0, 220, 42, 262, { z: 248 }),
-      table(215, 265, 280, 150, 112), table(395, 480, 88, 88, 72), box(585, 215, 112, 112, 72)] } },
-  { name: 'Phòng khách', note: 'Đồ vương trên sofa, bàn trà, kệ', kinds: 7, items: 30, baskets: 2, width: W, height: H, bury: 0.05, pile: 0.4, loose: 0.75, top: 0.5,
-    pool: ['cactus', 'radio', 'camera', 'lamp', 'guitar', 'yarn', 'gift', 'globe', 'tulip', 'books', 'hat', 'phones', 'sweater', 'pineapple'],
-    room: { x0: 378, y0: 632, art: 'khach', wall: '#c8e8d8', floor: '#e5986a', boxes: [
-      box(8, 165, 52, 180, 170, { bare: true }), box(8, 125, 142, 40, 105, { bare: true }), box(8, 345, 142, 52, 105, { bare: true }), box(60, 165, 90, 180, 66),
-      box(170, 8, 232, 74, 90), table(259, 234, 156, 156, 80)] } },
-  { name: 'Phòng ngủ', note: 'Giường lớn đầy đồ, nhiều món đè nhau', kinds: 12, items: 46, baskets: 3, width: W, height: H, bury: 0.1, pile: 0.4, loose: 0.65, top: 0.5,
-    pool: ['bear', 'clock', 'pillow', 'slipper', 'bag', 'dryer', 'duck', 'jewel', 'blanket', 'frog', 'boots', 'hamper', 'sweater', 'hat', 'books', 'phones'],
-    room: { x0: 520, y0: 600, art: 'ngu', wall: '#e3d6ee', floor: '#e6aa78', boxes: [
-      box(0, 56, 92, 92, 108), box(0, 168, 26, 236, 185, { bare: true }), box(26, 172, 320, 228, 96), box(110, 0, 150, 84, 165),
-      table(110, 475, 250, 104, 74), box(405, 360, 112, 112, 62)] } },
-]
+/** 50 màn = 10 vùng × 5. Cảnh, tên, món lấy từ worlds.ts; độ khó từng màn do máy dò sẵn, nằm trong tune.ts. */
+export const LEVELS: Level[] = WORLDS.flatMap((w, world) => w.levels.map(({ name, room, pool, dark = false }, n) => {
+  const [kinds, items, baskets, bury, pile, loose, top] = TUNE[world * 5 + n]
+  return { name, world, kinds, items, baskets, bury, pile, loose, top, width: W, height: H, hard: n === 4, dark, pool: pool ?? w.pool, room: ROOMS[room] }
+}))
 
 export function rng(seed: number) {
   let a = seed >>> 0
@@ -114,13 +105,13 @@ function makeBoard(level: Level, kinds: Kind[], rand: () => number): Board {
     const c = Array.from({ length: 60 }, anywhere).flatMap((p) => { const s = see('gift', p); return s ? [{ ...p, x: s.x, y: s.y }] : [] })
     if (c.length) piles.push(c.reduce((m, p) => (gap(p, piles) > gap(m, piles) ? p : m)))
   }
-  const ON_TOP = level.top, desks = room.boxes.filter((b) => b.legs)
+  const ON_TOP = level.top, desks = room.boxes.filter((b) => b.legs || b.stem)
   for (const [n, kind] of bag.entries()) {
     // ba món đầu luôn nằm trên đồ gỗ, ba món sau luôn ở sàn, để phòng nào cũng có cả hai
     const roll = n < 3 ? 0 : n < 6 ? 1 : rand()
     const pile = piles[Math.floor(rand() * piles.length)]
     const place = roll < ON_TOP ? () => onTop(room, rand)
-      : roll < ON_TOP + UNDER ? (): Spot => { const desk = desks[Math.floor(rand() * desks.length)]; return { u: desk.u + desk.w * rand(), v: desk.v + desk.d * rand(), on: -1 } }
+      : roll < ON_TOP + UNDER && desks.length ? (): Spot => { const desk = desks[Math.floor(rand() * desks.length)]; return { u: desk.u + desk.w * rand(), v: desk.v + desk.d * rand(), on: -1 } }
       : roll < ON_TOP + UNDER + level.pile ? (): Spot => { const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * PILE_R; return { u: pile.u + Math.cos(a) * d, v: pile.v + Math.sin(a) * d, on: -1 } }
       : anywhere
     let best = -1e9, pick: { p: Spot; s: NonNullable<ReturnType<typeof see>> } | null = null, tried = 0

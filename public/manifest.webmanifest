@@ -1,7 +1,7 @@
 {
-  "name": "Tiệm đồ cũ của bà",
-  "short_name": "Tiệm đồ cũ",
-  "description": "Dọn tiệm đồ cũ: tìm món đồ, bỏ vào đúng ngăn kéo.",
+  "name": "Mèo Dọn Nhà",
+  "short_name": "Mèo Dọn Nhà",
+  "description": "Tìm món đồ, bỏ vào đúng thùng, dọn gọn mười vùng đất.",
   "lang": "vi",
   "id": "./",
   "start_url": "./",

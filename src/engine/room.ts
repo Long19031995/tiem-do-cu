@@ -4,10 +4,14 @@ export type P2 = [number, number]
 /** legs: bàn có chân; bare: chỗ không để đồ lên được, như lưng ghế.
  * u: dọc tường phải, v: dọc tường trái, h: cao. x0/y0 là góc phòng trên màn hình. */
 export interface Box { u: number; v: number; w: number; d: number; h: number; legs?: boolean; bare?: boolean
+  /** hình tròn: gốc cây, tảng đá, thùng rượu; tent: lều có nóc nhọn */
+  round?: boolean; tent?: boolean
+  /** mũ nấm trên một thân: chui được xuống dưới */
+  stem?: boolean
   /** cao độ của đáy, cho tấm kệ và thùng chồng lên thùng; h luôn là cao độ mặt trên */
   z?: number }
 /** Hình căn phòng vẽ sẵn, khối đồ gỗ khớp đúng từng cạnh trong hình. */
-export interface Room { x0: number; y0: number; boxes: Box[]; art: 'bep' | 'khach' | 'ngu'; wall: string; floor: string }
+export interface Room { x0: number; y0: number; boxes: Box[]; art: string; wall: string }
 
 export const project = (r: Pick<Room, 'x0' | 'y0'>, u: number, v: number, z = 0): P2 => [r.x0 + (u - v) * COS, r.y0 + (u + v) * SIN - z]
 
@@ -28,6 +32,7 @@ export const SLAB = 24, LEG = 22
 /** Đồ gỗ tách thành từng khối: bàn có chân là bốn chân và một mặt, để đồ chui được xuống gầm. */
 export function partsOf(b: Box): Solid[] {
   const s = (u: number, v: number, w: number, d: number, z0: number, z1: number): Solid => ({ u0: b.u + u, u1: b.u + u + w, v0: b.v + v, v1: b.v + v + d, z0, z1 })
+  if (b.stem) { const k = 0.32, z = b.h - 34; return [s((b.w * (1 - k)) / 2, (b.d * (1 - k)) / 2, b.w * k, b.d * k, 0, z), s(0, 0, b.w, b.d, z, b.h)] }
   if (!b.legs) return [s(0, 0, b.w, b.d, b.z ?? 0, b.h)]
   const a = 4, w = b.w - LEG - a, d = b.d - LEG - a, z = b.h - SLAB
   return [s(a, a, LEG, LEG, 0, z), s(w, a, LEG, LEG, 0, z), s(a, d, LEG, LEG, 0, z), s(w, d, LEG, LEG, 0, z), s(0, 0, b.w, b.d, z, b.h)]
@@ -60,10 +65,27 @@ const meets = (a: Solid, b: Solid) => a.u0 < b.u1 && b.u0 < a.u1 && a.v0 < b.v1 
 export const outline = (r: Room, s: Solid): P2[] => [
   project(r, s.u0, s.v0, s.z1), project(r, s.u1, s.v0, s.z1), project(r, s.u1, s.v0, s.z0), project(r, s.u1, s.v1, s.z0), project(r, s.u0, s.v1, s.z0), project(r, s.u0, s.v1, s.z1)]
 
+/** Đường bao thật của một khối theo kiểu dáng, để mảnh che cắt đúng theo mép tròn hay mái lều. */
+export function silhouette(r: Room, b: Box, s: Solid): P2[] {
+  if (!b.round && !b.stem && !b.tent) return outline(r, s)
+  const pts: P2[] = []
+  if (b.tent) for (const v of [s.v0, s.v1]) pts.push(project(r, s.u0, v, s.z0), project(r, s.u1, v, s.z0), project(r, (s.u0 + s.u1) / 2, v, s.z1))
+  else for (let i = 0; i < 24; i++) {
+    const a = (i * Math.PI) / 12, e = 0.8, c = Math.cos(a), n = Math.sin(a), f = (q: number) => Math.sign(q) * Math.abs(q) ** e
+    for (const z of [s.z0, s.z1]) pts.push(project(r, (s.u0 + s.u1) / 2 + (f(c) * (s.u1 - s.u0)) / 2, (s.v0 + s.v1) / 2 + (f(n) * (s.v1 - s.v0)) / 2, z))
+  }
+  // bao lồi
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  const half = (list: P2[]) => { const o: P2[] = []; for (const p of list) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 0) o.pop(); o.push(p) } return o.slice(0, -1) }
+  return [...half(pts), ...half(pts.reverse())]
+}
+
 /** Mặt để được đồ: số thứ tự đồ gỗ, -1 là sàn. Trả về false nếu món thò ra mép, đâm vào đồ gỗ hoặc xuyên tường. */
 export function fits(r: Room, s: Solid, on: number): boolean {
   if (s.u0 < 3 || s.v0 < 3) return false
-  if (on >= 0) { const b = r.boxes[on]; if (b.bare || s.u0 < b.u || s.v0 < b.v || s.u1 > b.u + b.w || s.v1 > b.v + b.d) return false }
+  if (on >= 0) { const b = r.boxes[on]; if (b.bare || s.u0 < b.u || s.v0 < b.v || s.u1 > b.u + b.w || s.v1 > b.v + b.d) return false
+    // mặt tròn thì chân món phải nằm trong hình tròn, không đứng ở góc trống
+    if ((b.round || b.stem) && Math.hypot((s.u0 + s.u1 - 2 * b.u - b.w) / b.w, (s.v0 + s.v1 - 2 * b.v - b.d) / b.d) > 0.72) return false }
   return !r.boxes.some((b) => partsOf(b).some((p) => meets(s, p)))
 }
 

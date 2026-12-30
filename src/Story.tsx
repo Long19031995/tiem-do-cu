@@ -1,0 +1,32 @@
+import { useState, type ReactNode } from 'react'
+import { pic, SPRITES, THUMBS } from './art'
+import type { Kind } from './engine/kinds'
+
+const Thing = ({ k, x, y, s, r = 0, d = 0 }: { k: Kind; x: number; y: number; s: number; r?: number; d?: number }) => <img src={SPRITES[k]} alt="" style={{ left: `${x}%`, top: `${y}%`, width: `${s}%`, rotate: `${r}deg`, animationDelay: `${-d}s` }} />
+const PAGES: { look: string; art: ReactNode; text: string }[] = [
+  { look: 'home', art: <><img className="back" src={THUMBS('khach')} alt="" /><img className="hero" src={pic('meo-tra')} alt="" /></>, text: 'Miu sống cùng bà trong một căn nhà nhỏ. Chiều nào hai bà cháu cũng pha một ấm trà.' },
+  { look: 'letter', art: <><div className="sheet"><p>Miu ơi,<br />bà đi ngắm thế giới một chuyến.<br />Trông nhà giúp bà nhé!</p></div><Thing k="suitcase" x={8} y={60} s={34} r={-6} /><Thing k="globe" x={64} y={56} s={26} r={5} /><Thing k="hat" x={12} y={44} s={27} r={-8} /></>, text: 'Một sáng thức dậy, Miu thấy lá thư bà để trên bàn.' },
+  { look: 'storm', art: <><i className="wind" /><div className="fling">{(['teapot', 'books', 'pillow', 'duck', 'clock', 'umbrella', 'bear', 'boots'] as Kind[]).map((k, i) => <Thing key={k} k={k} x={[8, 62, 34, 76, 4, 52, 28, 70][i]} y={[10, 8, 28, 34, 44, 54, 66, 72][i]} s={[24, 22, 26, 15, 18, 25, 24, 20][i]} r={[-20, 25, 12, -30, 18, -14, 22, -18][i]} d={i * 0.4} />)}</div></>, text: 'Đêm đó, một cơn gió lốc ùa qua cửa sổ, cuốn đồ đạc bay khắp mười vùng đất!' },
+  { look: 'go', art: <><img className="back" src={pic('phong-vuon-a')} alt="" /><img className="hero" src={pic('meo-chao')} alt="" /></>, text: 'Miu cầm chổi lên: dọn gọn từng nơi, nhặt lại từng món, rồi đi tìm bà.' },
+]
+
+/** Truyện mở đầu, bốn trang, chạm để lật. */
+export function Story({ onDone }: { onDone(): void }) {
+  const [n, setN] = useState(0), p = PAGES[n], next = () => (n < PAGES.length - 1 ? setN(n + 1) : onDone())
+  return <div className="story" role="dialog" aria-modal="true" aria-label="Câu chuyện của Miu" onClick={next}>
+    <div className={`frame ${p.look}`} key={n}>{p.art}</div>
+    <p key={`t${n}`} aria-live="polite">{p.text}</p>
+    <div className="dots" aria-hidden="true">{PAGES.map((_, i) => <i key={i} className={i === n ? 'on' : ''} />)}</div>
+    <button className="pill la big" onClick={(e) => { e.stopPropagation(); next() }}>{n < PAGES.length - 1 ? 'Tiếp' : 'Bắt đầu dọn!'}</button>
+    {n < PAGES.length - 1 && <button className="text light" onClick={(e) => { e.stopPropagation(); onDone() }}>Bỏ qua</button>}
+  </div>
+}
+
+/** Lời dẫn khi đặt chân tới một vùng mới. */
+export function Hello({ place, lines, onDone }: { place: string; lines: [who: 'miu' | 'ba', line: string][]; onDone(): void }) {
+  const [n, setN] = useState(0), [who, line] = lines[n], next = () => (n < lines.length - 1 ? setN(n + 1) : onDone())
+  return <div className="talk" role="dialog" aria-modal="true" aria-label={place} onClick={next}>
+    <img className={who} key={`h${n}`} src={pic(who === 'miu' ? 'meo-chao' : 'meo-tra')} alt="" />
+    <button className="bubble" key={n} autoFocus><b>{who === 'miu' ? 'Miu' : 'Thư của bà'}</b>{line}<small>Chạm để tiếp</small></button>
+  </div>
+}
