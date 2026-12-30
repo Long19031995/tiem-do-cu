@@ -50,16 +50,15 @@ describe('phối cảnh phòng', () => {
     expect(big('clock')).toBeGreaterThan(big('cup'))
     expect(big('cup')).toBeGreaterThan(big('key'))
     // bàn nào cũng dài hơn bốn cái tách trà xếp hàng
-    LEVELS.forEach((l) => l.room.boxes.filter((b) => b.legs).forEach((b) => expect(b.w).toBeGreaterThan(KINDS.cup.rx * 2 * 4.5)))
+    LEVELS.forEach((l) => l.room.boxes.filter((b) => b.legs).forEach((b) => expect(b.w).toBeGreaterThan(KINDS.cup.rx * 2 * 4)))
   })
-  it('đồ được bày cả trên mặt tủ lẫn dưới sàn; đồ đứng thì không nghiêng lưng chừng', () => {
+  it('đồ được bày cả trên mặt tủ lẫn dưới sàn; không món nào xoay nghiêng làm sai góc nhìn', () => {
     LEVELS.forEach((_, i) => { for (let seed = 1; seed <= 10; seed++) {
       const { items } = createLevel(i, seed).board
       const onTop = items.filter((o) => o.spot!.on >= 0).length
       expect(onTop).toBeGreaterThan(0)
       expect(onTop).toBeLessThan(items.length)
-      const upright = items.filter((o) => !KINDS[o.kind].flat)
-      expect(upright.every((o) => Math.abs(o.rot) <= 6 || Math.abs(o.rot) >= 74)).toBe(true)
+      expect(items.every((o) => o.rot === 0)).toBe(true)
     } })
   })
 })

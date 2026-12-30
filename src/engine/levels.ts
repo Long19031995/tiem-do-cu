@@ -21,13 +21,13 @@ const oak = { floor: '#dfb083', line: '#c69365' }, stone = { floor: '#d8d0d6', l
 export const LEVELS: Level[] = [
   { name: 'Góc cửa sổ', note: 'Làm quen với ngăn kéo và khay', kinds: 4, items: 12, baskets: 2, width: 470, height: 640, bury: 0, pile: 0.1, loose: 0.95,
     room: { x0: 205, y0: 225, ...teal, ...oak, rug: '#b9a8d3', window: true, boxes: [box(0, 14, 96, 200, 128, 'wood'), table(170, 150, 170, 130, 84, 'pale')] } },
-  { name: 'Quầy thu ngân', note: 'Đồ bắt đầu chồng lên nhau', kinds: 7, items: 30, baskets: 2, width: 640, height: 760, bury: 0.3, pile: 0.45, loose: 0.6,
+  { name: 'Quầy thu ngân', note: 'Đồ bắt đầu chồng lên nhau', kinds: 7, items: 30, baskets: 2, width: 640, height: 760, bury: 0.25, pile: 0.45, loose: 0.6,
     room: { x0: 290, y0: 240, ...sand, ...oak, rug: '#9cc7c2', window: false, boxes: [box(0, 24, 104, 280, 150, 'dark'), table(230, 180, 240, 150, 92, 'wood')] } },
   { name: 'Kệ sách cũ', note: 'Cần tính trước vài bước', kinds: 9, items: 44, baskets: 2, width: 700, height: 800, bury: 0.1, pile: 0.45, loose: 0.6,
     room: { x0: 330, y0: 250, ...rose, ...oak, rug: '#a5bfd6', window: true, boxes: [box(0, 12, 100, 140, 170, 'wood'), ...sofa(168, 200), table(250, 200, 220, 150, 88, 'dark')] } },
-  { name: 'Bàn trà', note: 'Mở ngăn thứ ba', kinds: 11, items: 60, baskets: 3, width: 770, height: 850, bury: 0.28, pile: 0.45, loose: 0.6,
+  { name: 'Bàn trà', note: 'Mở ngăn thứ ba', kinds: 11, items: 60, baskets: 3, width: 770, height: 850, bury: 0.15, pile: 0.45, loose: 0.6,
     room: { x0: 360, y0: 245, ...teal, ...stone, rug: '#e8baa4', window: true, boxes: [...sofa(20, 290), box(0, 326, 100, 76, 110, 'dark'), table(270, 180, 260, 170, 90, 'wood')] } },
-  { name: 'Gác xép', note: 'Đồ bị vùi nhiều hơn', kinds: 12, items: 76, baskets: 3, width: 830, height: 890, bury: 0.08, pile: 0.45, loose: 0.6,
+  { name: 'Gác xép', note: 'Đồ bị vùi nhiều hơn', kinds: 12, items: 76, baskets: 3, width: 830, height: 890, bury: 0.05, pile: 0.45, loose: 0.6,
     room: { x0: 390, y0: 256, ...sand, ...oak, rug: '#bcb0da', window: true, boxes: [box(0, 12, 110, 170, 178, 'dark'), box(0, 214, 114, 215, 104, 'wood'), table(270, 150, 210, 160, 92, 'pale'), box(310, 420, 190, 100, 60, 'cloth')] } },
   { name: 'Kho sau nhà', note: 'Căn phòng chật nhất', kinds: 14, items: 84, baskets: 3, width: 890, height: 930, bury: 0.08, pile: 0.45, loose: 0.6,
     room: { x0: 420, y0: 250, ...rose, ...stone, rug: '#a9cbb8', window: false, boxes: [box(0, 16, 112, 420, 156, 'wood'), table(290, 140, 250, 170, 96, 'dark'), box(300, 420, 230, 130, 70, 'pale')] } },
@@ -70,9 +70,8 @@ const PAD = 16
 const ON_TOP = 0.38, UNDER = 0.08, PILE_R = 95
 /** đồ gỗ không dọn đi được, nên chỉ được che một món tối đa chừng này */
 export const MAX_HIDDEN = 0.3
-/** đồ đổ nghiêng được mà vẫn tự nhiên */
-const TIPPY: Kind[] = ['doll', 'bell']
-const FLIP: Kind[] = ['key', 'teapot', 'cup']
+/** món nhìn từ bên kia vẫn đúng khối nên lật trái phải được; không xoay nghiêng vì sẽ phá góc nhìn */
+const FLIP: Kind[] = ['key', 'teapot', 'cup', 'radio', 'camera', 'yarn']
 
 const gap = (p: { x: number; y: number }, all: { x: number; y: number }[]) => all.reduce((m, i) => Math.min(m, Math.hypot(i.x - p.x, i.y - p.y)), 1e9)
 /** khoảng cách tính theo cỡ hai món: 1 là vừa chạm nhau, dưới 1 là chồng lên nhau */
@@ -80,11 +79,6 @@ const room4 = (p: Placed, all: Placed[]) => all.reduce((m, i) => {
   const a = KINDS[p.kind], b = KINDS[i.kind]
   return Math.min(m, Math.hypot((i.x - p.x) / (a.rx + b.rx), (i.y - p.y) / (a.ry + b.ry)))
 }, 9)
-
-export function tilt(kind: Kind, rand: () => number): number {
-  if (TIPPY.includes(kind) && rand() < 0.14) return Math.round((rand() < 0.5 ? -1 : 1) * (74 + rand() * 14))
-  return Math.round(rand() * 8 - 4)
-}
 
 function onTop(room: Room, rand: () => number): Spot {
   const tops = room.boxes.filter((b) => !b.bare)
@@ -135,7 +129,7 @@ function makeBoard(level: Level, kinds: Kind[], rand: () => number): Board {
     }
     const { p, s } = pick!
     solids.push(s.solid)
-    items.push({ id: items.length, kind, variant: Math.floor(rand() * 3), x: s.x, y: s.y, rot: tilt(kind, rand), spot: { u: p.u, v: p.v, z: s.z, on: p.on }, ...(FLIP.includes(kind) && rand() < 0.5 ? { flip: true } : {}) })
+    items.push({ id: items.length, kind, variant: Math.floor(rand() * 3), x: s.x, y: s.y, rot: 0, spot: { u: p.u, v: p.v, z: s.z, on: p.on }, ...(FLIP.includes(kind) && rand() < 0.5 ? { flip: true } : {}) })
   }
   // đồ gỗ và đồ vật xếp chung một hàng từ xa đến gần: món sau bàn bị bàn che, món dưới gầm nằm sau mặt bàn
   const parts = room.boxes.flatMap((b, box) => partsOf(b).map((solid, part) => ({ box, part, solid })))

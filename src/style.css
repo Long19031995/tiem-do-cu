@@ -48,15 +48,14 @@ header{position:relative;display:flex;align-items:center;gap:8px;padding:8px 14p
 .cam{transform-origin:0 0}.smooth{transition:transform .45s ease}
 .piece{cursor:pointer}.thin{opacity:.14}
 .tube{fill:none!important;stroke-linecap:round}
-.cast{opacity:.3}.cast path{fill:#4a2418}.cast .tube{stroke:#4a2418;stroke-width:calc(var(--w)*1px)}
-/* viền ngoài: kem mảnh để tách món nhặt được khỏi đống; xanh ngọc là gợi ý, cam là món đang đè; món bị kẹt thì mất viền */
-.edge{--c:#fffaf0;--e:8;transition:opacity .25s}.under .edge{opacity:0}.edge path{fill:var(--c);stroke:var(--c);stroke-linejoin:round;stroke-width:calc(var(--e)*1px)}.edge .tube{stroke-width:calc((var(--w) + var(--e))*1px)}
+/* món đồ không có viền; chỉ hiện viền khi báo hiệu: xanh ngọc là gợi ý, cam là món đang đè */
+.edge{--c:#fffaf0;--e:8;opacity:0;transition:opacity .25s}.edge path{fill:var(--c);stroke:var(--c);stroke-linejoin:round;stroke-width:calc(var(--e)*1px)}.edge .tube{stroke-width:calc((var(--w) + var(--e))*1px)}
 .glow .edge{opacity:1;--c:#00b795;--e:20}.over .edge{opacity:1;--c:#ff6a1f;--e:18}
 /* món đang bị đè thì tối đi, dọn món bên trên xong là sáng lại */
 .shade{opacity:0;transition:opacity .25s;pointer-events:none}.shade path{fill:#3b2030;stroke:#3b2030;stroke-width:3px}.shade .tube{stroke-width:calc((var(--w) + 2)*1px)}.under .shade{opacity:.34}
 .glow .body{animation:beat 1s infinite alternate ease-in-out}.shake .body{animation:shake .4s}
 .shelved{animation:pop .35s .2s backwards}
-.lens{position:absolute;width:176px;height:176px;margin:-88px;border-radius:50%;overflow:hidden;border:7px solid var(--brass);box-shadow:0 6px 0 #0006;pointer-events:none;z-index:var(--z-lens)}.lens svg{display:block;width:100%;height:100%}
+.lens{position:absolute;width:176px;height:176px;margin:-88px;border-radius:50%;overflow:hidden;border:7px solid var(--brass);box-shadow:0 6px 0 #0006;pointer-events:none;z-index:var(--z-lens)}.lens svg{display:block;width:100%;height:100%}.lens::after{content:"";position:absolute;inset:0;margin:auto;width:9px;height:9px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #17504d}
 .toast{position:absolute;top:calc(100% + 13px);left:50%;transform:translateX(-50%);margin:0;background:#fffaf0;color:#17504d;padding:6px 16px 5px;border-radius:14px;font-size:16.500px;font-weight:600;line-height:1.25;width:max-content;max-width:calc(100% - 28px);text-align:center;text-wrap:balance;pointer-events:none;box-shadow:0 2px 8px #3a1d1459;z-index:var(--z-toast)}.toast.warn{background:linear-gradient(#f2785c,#d64f35);color:#fff;font-weight:800;text-shadow:0 1px 1px #7a1f0e80}.hud:has(.name) .toast{top:calc(100% + 44px)}
 .veil{position:absolute;inset:0;background:#0f2728d4;display:grid;place-items:safe center;padding:16px;animation:fade .3s .45s backwards;z-index:var(--z-result);overflow-y:auto}
 .won{background:none;place-items:end center;pointer-events:none}.won .card{pointer-events:auto}

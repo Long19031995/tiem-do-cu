@@ -8,7 +8,7 @@ import { Icon, Paints } from './Shape'
 import { play } from './sound'
 import { Stage, type StageApi } from './Stage'
 
-const KEY = 'tiem-do-cu-demo-v7'
+const KEY = 'tiem-do-cu-demo-v8'
 interface Save { level: number; seed: number; game: Game; secs: number; mute: boolean; noHint?: boolean }
 interface Hot { ready?(f: (d: { save?: Save }) => void): void; snapshot?(f: () => { save: Save }): void; data?: { save?: Save } }
 const hot = () => (window as unknown as { claude?: { hot?: Hot } }).claude?.hot
@@ -85,7 +85,7 @@ export function App({ initial }: { initial: Save }) {
 
   // hướng dẫn: ba món đầu của màn 1 tự sáng lên
   const guide = level === 0 && game.taps < 3 ? hint(game) : null
-  const text = msg || (level === 0 && game.taps < 3 ? 'Chạm món đồ giống hình trên ngăn kéo' : level === 0 && game.taps < 5 ? 'Món chưa cần sẽ nằm chờ ở khay' : level === 1 && game.taps < 2 ? 'Kéo để xem hết phòng, chụm hai ngón để thu nhỏ' : level === 1 && game.taps < 5 && !knowsPeek ? 'Giữ ngón tay trên một món để soi bên dưới' : '')
+  const text = msg || (level === 0 && game.taps < 3 ? 'Chạm món đồ giống hình trên ngăn kéo' : level === 0 && game.taps < 5 ? 'Món chưa cần sẽ nằm chờ ở khay' : level === 1 && game.taps < 2 ? 'Kéo để xem hết phòng, chụm hai ngón để thu nhỏ' : level === 1 && game.taps < 5 && !knowsPeek ? 'Giữ ngón tay để mở kính lúp, rồi rê đi soi' : '')
 
   const begin = (lv: number, seed: number) => { setS(fresh(lv, seed, s.mute, s.noHint)); setGlow(null); setBlocked(null); setMsg(''); setMenu(false); setStamp(null); setName(null); touched.current = Date.now() }
   // đang chơi dở mà đổi màn hoặc xáo lại thì hỏi lại một lần

@@ -97,6 +97,6 @@ export function Shelf({ room, width: W, done, total }: { room: Room; width: numb
       <polygon points={pts([at(6, 0, z - 14), at(len, 0, z - 14), at(len, 0, z - 34), at(6, 0, z - 34)])} fill="#7a4226" opacity=".15" />
       <polygon points={pts([at(0, 0, z), at(len, 0, z), at(len, 32, z), at(0, 32, z)])} fill="#efc18a" {...RIM} /><polygon points={pts([at(0, 34, z), at(len, 34, z), at(len, 34, z - 13), at(0, 34, z - 13)])} fill="#c98a50" {...RIM} />
     </g>)}
-    {done.map((kind, i) => { const [x, y] = project(room, from + step * ((i % perRow) + 0.5), 17, i < perRow ? 180 : 85); return <g key={i} transform={`translate(${x} ${y + 6 - KINDS[kind].ry * k}) scale(${k * KINDS[kind].size})`}><g className="shelved"><Shape kind={kind} /></g></g> })}
+    {done.map((kind, i) => { const [x, y] = project(room, from + step * ((i % perRow) + 0.5), 17, i < perRow ? 180 : 85); return <g key={i} transform={`translate(${x} ${y - KINDS[kind].foot * k}) scale(${k * KINDS[kind].size})`}><g className="shelved"><Shape kind={kind} /></g></g> })}
   </g>
 }

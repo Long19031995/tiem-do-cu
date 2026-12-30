@@ -42,14 +42,14 @@ export function partsOf(b: Box): Solid[] {
 
 /** Khối tương ứng với một món đồ đứng tại (u, v) trên mặt cao z. */
 export function solidOf(k: { rx: number; ry: number; flat: boolean }, u: number, v: number, z: number): Solid {
-  const r = k.rx * 0.5
+  const r = k.rx * 0.58
   return { u0: u - r, u1: u + r, v0: v - r, v1: v + r, z0: z, z1: z + (k.flat ? 8 : Math.max(10, 2 * k.ry - k.rx * 0.8)) }
 }
 
 /** Tâm hình vẽ của món đồ khi chân nó đứng tại (u, v, z). */
-export const centre = (r: Room, k: { rx: number; ry: number; flat: boolean }, u: number, v: number, z: number): P2 => {
+export const centre = (r: Room, k: { foot: number }, u: number, v: number, z: number): P2 => {
   const [x, y] = project(r, u, v, z)
-  return [Math.round(x), Math.round(k.flat ? y : y + k.rx * 0.35 - k.ry)]
+  return [Math.round(x), Math.round(y - k.foot)]
 }
 
 const depth = (s: Solid) => s.u0 + s.u1 + s.v0 + s.v1 + s.z0 + s.z1

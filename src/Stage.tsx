@@ -9,8 +9,8 @@ type View = { x: number; y: number; k: number }
 export interface StageApi { focus(id: number): void; overview(): void; back(): void; sees(id: number): boolean; rect(id: number): DOMRect | undefined }
 
 const Piece = memo(({ item, state }: { item: Item; state: string }) =>
-  <g data-id={item.id} className={`piece ${state}`} transform={`translate(${item.x} ${item.y}) rotate(${item.rot}) scale(${KINDS[item.kind].size * (item.flip ? -1 : 1)} ${KINDS[item.kind].size})`}>
-    <g className="body"><Shape kind={item.kind} variant={item.variant} lie /></g>
+  <g data-id={item.id} className={`piece ${state}`} transform={`translate(${item.x} ${item.y}) rotate(${item.rot}) scale(${KINDS[item.kind].size})`}>
+    <g className="body"><Shape kind={item.kind} variant={item.variant} flip={item.flip} lie /></g>
   </g>)
 
 /** Phần tường trên cùng của phòng được phép nằm khuất sau ngăn kéo và khay. */
@@ -38,7 +38,7 @@ export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api,
   const el = useRef<SVGSVGElement>(null)
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 0.5 })
   const [smooth, setSmooth] = useState(false)
-  const [peek, setPeek] = useState<{ id: number; x: number; y: number } | null>(null)
+  const [peek, setPeek] = useState<{ id: number | null; x: number; y: number } | null>(null)
   const before = useRef<View | null>(null)
   const { width: W, height: H, items, wood = [] } = game.board
 
@@ -103,6 +103,10 @@ export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api,
   const hold = useRef(0)
   const pts = useRef(new Map<number, { x: number; y: number }>())
   const press = useRef<{ id: number | null; moved: number }>({ id: null, moved: 0 })
+  const lensAt = (x: number, y: number, hit: Element | null) => {
+    const r = el.current!.getBoundingClientRect()
+    setPeek({ id: hit ? Number(hit.getAttribute('data-id')) : null, x: x - r.left, y: y - r.top })
+  }
   const down = (e: React.PointerEvent) => {
     el.current!.setPointerCapture(e.pointerId)
     pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
@@ -111,13 +115,14 @@ export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api,
     setSmooth(false)
     if (pts.current.size > 1) before.current = null
     clearTimeout(hold.current)
-    const id = press.current.id, x = e.clientX, y = e.clientY
-    if (id !== null) hold.current = window.setTimeout(() => {
-      if (press.current.id !== id || press.current.moved > 8) return
-      const r = el.current!.getBoundingClientRect()
+    const x = e.clientX, y = e.clientY
+    // giữ ở đâu cũng mở được kính lúp, rồi rê ngón tay thì kính đi theo
+    if (pts.current.size === 1) hold.current = window.setTimeout(() => {
+      if (press.current.moved > 8 || pts.current.size !== 1) return
       press.current = { id: null, moved: 0 }
-      setPeek({ id, x: x - r.left, y: y - r.top }); onPeek()
+      lensAt(x, y, hit); onPeek()
     }, 380)
+    else setPeek(null)
   }
   const move = (e: React.PointerEvent) => {
     const old = pts.current.get(e.pointerId)
@@ -131,10 +136,11 @@ export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api,
       setView((v) => about(v, (now.x + other.x) / 2 - r.left, (now.y + other.y) / 2 - r.top, f))
       return
     }
+    if (peek) { lensAt(now.x, now.y, document.elementFromPoint(now.x, now.y)?.closest('[data-id]') ?? null); return }
     press.current.moved += Math.hypot(now.x - old.x, now.y - old.y)
     if (press.current.moved > 8) clearTimeout(hold.current)
     if (press.current.moved > 8) before.current = null
-    if (press.current.moved > 8 && !peek) setView((v) => clamp({ ...v, x: v.x + now.x - old.x, y: v.y + now.y - old.y }))
+    if (press.current.moved > 8) setView((v) => clamp({ ...v, x: v.x + now.x - old.x, y: v.y + now.y - old.y }))
   }
   const up = (e: React.PointerEvent) => {
     pts.current.delete(e.pointerId)
@@ -147,18 +153,20 @@ export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api,
   const gone = new Set(game.gone)
   const free = new Set(freeItems(game.board, gone))
   const planks = (at: number) => wood.filter((w) => w.at === at).map((w) => <Wood key={`g${w.box}-${w.part}`} room={room} box={w.box} part={w.part} />)
-  const lens = peek && { wx: (peek.x - view.x) / view.k, wy: (peek.y - view.y) / view.k }
+  const lens = peek && { wx: (peek.x - view.x) / view.k, wy: (peek.y - view.y) / view.k,
+    // luôn to gấp 2,2 lần so với hình đang thấy, dù đang phóng cỡ nào
+    r: 88 / (view.k * 2.2) }
   return (<>
     <svg ref={el} className="stage" role="group" aria-label="Căn phòng đang bừa" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       <g className={smooth ? 'cam smooth' : 'cam'} style={{ transform: `translate(${view.x}px,${view.y}px) scale(${view.k})` }}>
-        <RoomArt room={room} width={W} />
+        <g id="phong"><RoomArt room={room} width={W} />
         <Shelf room={room} width={W} done={game.done} total={orders} />
-        <g id="mon-do">{items.map((it, n) => <Fragment key={it.id}>{planks(n)}{gone.has(it.id) ? null :
-          <Piece item={it} state={(free.has(it.id) ? '' : 'under ') + (it.id === glow ? 'glow ' : '') + (it.id === shake ? 'shake ' : '') + (blockers.includes(it.id) ? 'over ' : '') + (it.id === peek?.id ? 'thin' : '')} />}</Fragment>)}{planks(items.length)}</g>
+        <g>{items.map((it, n) => <Fragment key={it.id}>{planks(n)}{gone.has(it.id) ? null :
+          <Piece item={it} state={(free.has(it.id) ? '' : 'under ') + (it.id === glow ? 'glow ' : '') + (it.id === shake ? 'shake ' : '') + (blockers.includes(it.id) ? 'over ' : '') + (it.id === peek?.id ? 'thin' : '')} />}</Fragment>)}{planks(items.length)}</g></g>
       </g>
     </svg>
-    {peek && lens && <div className="lens" style={{ left: peek.x, top: peek.y < top + 190 ? peek.y + 130 : peek.y - 130 }} aria-hidden="true">
-      <svg viewBox={`${lens.wx - 45} ${lens.wy - 45} 90 90`}><rect x={lens.wx - 45} y={lens.wy - 45} width="90" height="90" fill={room.floor} /><use href="#mon-do" /></svg>
+    {peek && lens && <div className="lens" style={{ left: Math.min(Math.max(peek.x, 92), (el.current?.clientWidth ?? 400) - 92), top: peek.y < top + 150 ? peek.y + 130 : peek.y - 130 }} aria-hidden="true">
+      <svg viewBox={`${lens.wx - lens.r} ${lens.wy - lens.r} ${lens.r * 2} ${lens.r * 2}`}><use href="#phong" /></svg>
     </div>}
   </>)
 }
