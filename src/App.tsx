@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { addTraySlots, canUndo, hint, tap, TRAY_MAX, undo, type Game } from './engine/game'
 import { createLevel, LEVELS } from './engine/levels'
 import { KINDS, type Kind } from './engine/kinds'
+import { Install } from './Install'
 import { Icon } from './Shape'
 import { play } from './sound'
 import { Stage, type StageApi } from './Stage'
@@ -91,7 +92,8 @@ export function App({ initial }: { initial: Save }) {
       <h1>Tiệm đồ cũ của bà</h1>
       <nav aria-label="Chọn màn">{LEVELS.map((l, i) => <button key={l.name} aria-current={i === level} aria-label={`Màn ${i + 1}: ${l.name}`} onClick={() => begin(i, 1 + Math.floor(Math.random() * 9999))}>{i + 1}</button>)}</nav>
       <p><b>{LEVELS[level].name}</b> {game.done.length}/{total} ngăn</p>
-      <button className="mute" aria-pressed={!s.mute} onClick={() => setS({ ...s, mute: !s.mute })}>{s.mute ? 'Bật tiếng' : 'Tắt tiếng'}</button>
+      <Install />
+      <button className="link" aria-pressed={!s.mute} onClick={() => setS({ ...s, mute: !s.mute })}>{s.mute ? 'Bật tiếng' : 'Tắt tiếng'}</button>
     </header>
 
     <section className="drawers" aria-label="Ngăn kéo đang cần đồ">

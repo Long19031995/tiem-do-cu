@@ -3,7 +3,9 @@
 *{box-sizing:border-box;min-width:0}
 html,body,#root{height:100%;margin:0}
 body{background:var(--wall);color:var(--paper);font:600 16px/1.3 "Baloo 2",system-ui,sans-serif;overflow:hidden}
-main{height:100%;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+html{touch-action:manipulation}
+@media(display-mode:standalone){html,body,#root{height:100vh}}
+main{height:100%;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:var(--ink);background:var(--paper);border:0;border-radius:12px;min-height:44px;padding:4px 16px;cursor:pointer;box-shadow:0 3px 0 #d6b67c}
 button:active{transform:translateY(2px);box-shadow:0 1px 0 #d6b67c}
 button:disabled{opacity:.45;cursor:default}
@@ -13,7 +15,7 @@ h1{font-size:22px;font-weight:800;line-height:1.1;margin:0}
 header p{margin:0;margin-inline-start:auto}
 nav{display:flex;gap:6px}nav button{width:44px;padding:0;background:var(--deep);color:var(--paper);box-shadow:none}
 nav button[aria-current=true]{background:var(--brass);color:var(--ink)}
-.mute{background:none;color:var(--paper);box-shadow:none;padding:4px 0;text-decoration:underline;text-underline-offset:4px}
+.link{background:none;color:var(--paper);box-shadow:none;padding:4px 0;text-decoration:underline;text-underline-offset:4px}
 .drawers{display:flex;gap:8px;justify-content:center;padding:0 12px}
 .drawer{flex:1 1 0;max-width:270px;background:linear-gradient(#d99c5c,var(--wood));border-radius:12px;padding:7px;box-shadow:inset 0 -5px 0 var(--grain),0 4px 0 var(--deep);display:grid;min-height:92px}
 .label{background:var(--paper);color:var(--ink);border-radius:7px;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:5px;padding:4px 8px;animation:slide .3s .15s backwards}
@@ -41,11 +43,12 @@ nav button[aria-current=true]{background:var(--brass);color:var(--ink)}
 .won{background:none;place-items:end center;pointer-events:none}.won .card{pointer-events:auto}
 .card{background:var(--paper);color:var(--ink);border-radius:18px;padding:22px 24px;max-width:440px;text-align:center;box-shadow:0 8px 0 var(--grain)}
 .card h2{font-size:32px;font-weight:800;line-height:1.1;margin:0 0 8px}.card p{margin:0 0 18px;font-size:17px}.card small{display:block;font-size:14px;margin-top:14px}
+.over-all{position:fixed;z-index:20;animation:none}.card ol{text-align:left;font-size:18px;margin:0 0 20px;padding-left:26px}.card li{margin-block:9px}.card li svg{width:24px;height:24px;vertical-align:-5px}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.row button{background:#d9553b;background:#b53f28;color:#fff;box-shadow:0 3px 0 #74230f;flex:1 1 140px;min-height:50px}
 footer{display:flex;gap:8px;justify-content:center;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px))}
 footer button{flex:0 1 150px;min-height:48px;padding:4px 6px}
 .flyer{position:fixed;left:0;top:0;pointer-events:none;z-index:9}.flyer svg{width:100%;height:100%;display:block;overflow:visible}
 @keyframes pop{from{transform:scale(0)}}@keyframes slide{from{transform:translateY(-14px);opacity:0}}@keyframes fade{from{opacity:0}}
 @keyframes beat{to{transform:scale(1.13)}}@keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
-@media(max-width:560px){h1{flex:1 1 60%;font-size:20px}.mute{order:0;min-height:36px}h1+nav,header p{order:1}header{padding:8px 12px 7px}.label{flex-direction:column;gap:0;text-align:center;padding:3px 2px}.label svg{width:52px;height:52px}.label strong{font-size:16px}.pips{justify-content:center;gap:3px;margin-top:2px}.pips i{width:12px;height:12px}.tray{margin-block:9px 8px}.cell{width:46px;flex-basis:46px}}
+@media(max-width:560px){h1{flex:1 1 40%;font-size:20px}.link{order:0;min-height:36px}h1+nav,header p{order:1}header{padding:8px 12px 7px}.label{flex-direction:column;gap:0;text-align:center;padding:3px 2px}.label svg{width:52px;height:52px}.label strong{font-size:16px}.pips{justify-content:center;gap:3px;margin-top:2px}.pips i{width:12px;height:12px}.tray{margin-block:9px 8px}.cell{width:46px;flex-basis:46px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
