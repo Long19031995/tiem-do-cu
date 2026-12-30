@@ -4,6 +4,8 @@ import { createLevel, LEVELS } from './engine/levels'
 import { KINDS, type Kind } from './engine/kinds'
 import { Crate, CratePaints } from './Crate'
 import { Install } from './Install'
+import { cheer, GULP, JOLT, mount, party, puff, ring, sparkle, trail, wobble, calm } from './fx'
+import { Hand, type Gesture } from './Hand'
 import { Icon, Paints } from './Shape'
 import { play } from './sound'
 import { Stage, type StageApi } from './Stage'
@@ -20,20 +22,38 @@ export function load(): Save {
 }
 const clock = (s: number) => `${Math.floor(s / 60)} phút ${s % 60} giây`
 const Glyph = ({ d }: { d: string }) => <svg className="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-interface Fly { key: number; kind: Kind; variant: number; from: DOMRect; to: DOMRect }
+interface Fly { key: number; kind: Kind; variant: number; from: DOMRect; to: DOMRect; back?: boolean; land?(x: number, y: number): void }
+/** thời gian một món bay; style.css dùng cùng số này để ngăn và khay đợi món tới */
+const FLIGHT = 430
+const mid = (r: DOMRect) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 })
 
+/** Món bay theo đường cong: nhún lấy đà, vút lên, thu nhỏ dần rồi rơi vào chỗ, kéo theo vệt sao. */
 function Flyer({ f, end }: { f: Fly; end(): void }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const { from: a, to: b } = f
-    const s = Math.max(a.width, a.height), cx = a.x + a.width / 2, cy = a.y + a.height / 2, tx = b.x + b.width / 2, ty = b.y + b.height / 2
-    const at = (x: number, y: number, k: number) => `translate(${x - s / 2}px,${y - s / 2}px) scale(${k})`
-    ref.current!.style.width = ref.current!.style.height = `${s}px`
-    const an = ref.current!.animate([{ transform: at(cx, cy, 1) }, { transform: at((cx + tx) / 2, Math.min(cy, ty) + Math.abs(cy - ty) * 0.35, 1.15) }, { transform: at(tx, ty, 0.5) }], { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 340, easing: 'ease-in', fill: 'forwards' })
-    an.onfinish = end
+    const a = mid(f.from), b = mid(f.to), s = Math.max(f.from.width, f.from.height) * 1.1, small = (Math.max(f.to.width, f.to.height) * (f.back ? 1.1 : 0.9)) / s
+    const el = ref.current!, lift = Math.min(90, 34 + Math.abs(a.y - b.y) * 0.16), side = (b.x - a.x) * 0.12
+    el.style.width = el.style.height = `${s}px`
+    const t0 = performance.now(), ms = calm() ? 1 : FLIGHT
+    let raf = 0, seen = 0
+    const loop = (now: number) => {
+      const t = Math.max(0, Math.min(1, (now - t0) / ms)), go = Math.max(0, (t - 0.12) / 0.88), e = go < 0.5 ? 2 * go * go : 1 - (2 - 2 * go) ** 2 / 2
+      const hop = Math.sin(Math.PI * e), x = a.x + (b.x - a.x) * e - side * hop, y = a.y + (b.y - a.y) * e - lift * hop
+      const k = (1 + (small - 1) * e) * (1 + 0.16 * hop), squash = t < 0.12 ? Math.sin((t / 0.12) * Math.PI) * 0.14 : 0
+      el.style.transform = `translate(${x - s / 2}px,${y - s / 2}px) scale(${k * (1 + squash)},${k * (1 - squash)}) rotate(${hop * (b.x > a.x ? 9 : -9)}deg)`
+      if (go > 0.05 && t < 1 && now - seen > 26) { seen = now; trail(x, y) }
+      if (t < 1) raf = requestAnimationFrame(loop); else { f.land?.(b.x, b.y); end() }
+    }
+    loop(t0)
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
   }, [])
   return <div className="flyer" ref={ref}><Icon kind={f.kind} variant={f.variant} /></div>
 }
+
+/** Người chơi đã tự làm được động tác nào thì bàn tay thôi chỉ động tác đó. */
+const KNOWN = 'tiem-do-cu-tay'
+const known = (): Partial<Record<Gesture, boolean>> => { try { return JSON.parse(localStorage.getItem(KNOWN)!) ?? {} } catch { return {} } }
 
 export function App({ initial }: { initial: Save }) {
   const [s, setS] = useState(initial)
@@ -47,8 +67,12 @@ export function App({ initial }: { initial: Save }) {
   const [top, setTop] = useState(0)
   const hud = useRef<HTMLDivElement>(null), room = useRef<HTMLDivElement>(null), touched = useRef(Date.now())
   const [stamp, setStamp] = useState<{ slot: number; n: number } | null>(null)
-  const [knowsPeek, setKnowsPeek] = useState(false)
-  const peeked = useCallback(() => { setKnowsPeek(true); setMsg('') }, [])
+  const [knows, setKnows] = useState(known)
+  const learn = useCallback((g: Gesture) => setKnows((k) => { if (k[g]) return k; const n = { ...k, [g]: true }; try { localStorage.setItem(KNOWN, JSON.stringify(n)) } catch { /* không lưu được thì lần sau chỉ lại */ } return n }), [])
+  const peeked = useCallback(() => learn('hold'), [learn])
+  const [arrive, setArrive] = useState<number | null>(null)
+  const [ready, setReady] = useState(false)
+  const trayBox = () => tray.current?.getBoundingClientRect()
   const stage = useRef<StageApi>(null), slots = useRef<(HTMLElement | null)[]>([]), tray = useRef<HTMLDivElement>(null)
   const count = useRef(0), hinted = useRef<number | null>(null)
   const [sure, setSure] = useState<string | null>(null)
@@ -67,7 +91,14 @@ export function App({ initial }: { initial: Save }) {
   useEffect(() => { if (stamp) { const t = setTimeout(() => setStamp(null), 1100); return () => clearTimeout(t) } }, [stamp])
   useEffect(() => { if (blocked) { const t = setTimeout(() => setBlocked(null), 1100); return () => clearTimeout(t) } }, [blocked])
 
-  useEffect(() => { if (game.status === 'won') stage.current?.overview() }, [game.status])
+  useEffect(() => {
+    if (game.status === 'playing') return
+    if (game.status === 'won') stage.current?.overview()
+    const t = setTimeout(() => (game.status === 'won' ? party() : wobble(tray.current, JOLT, 500)), FLIGHT + 250)
+    return () => clearTimeout(t)
+  }, [game.status])
+  // đợi đồ rơi xong và camera vào chỗ rồi bàn tay mới hiện
+  useEffect(() => { setReady(false); const t = setTimeout(() => setReady(true), 1500); return () => clearTimeout(t) }, [game.board])
 
   useEffect(() => { if (name) { const t = setTimeout(() => setName(null), 1700); return () => clearTimeout(t) } }, [name])
 
@@ -85,7 +116,15 @@ export function App({ initial }: { initial: Save }) {
 
   // hướng dẫn: ba món đầu của màn 1 tự sáng lên
   const guide = level === 0 && game.taps < 3 ? hint(game) : null
-  const text = msg || (level === 0 && game.taps < 3 ? 'Chạm món đồ giống hình trên ngăn kéo' : level === 0 && game.taps < 5 ? 'Món chưa cần sẽ nằm chờ ở khay' : level === 1 && game.taps < 2 ? 'Kéo để xem hết phòng, chụm hai ngón để thu nhỏ' : level === 1 && game.taps < 5 && !knowsPeek ? 'Giữ ngón tay để mở kính lúp, rồi rê đi soi' : '')
+  const touch = useRef(matchMedia('(pointer:coarse)').matches).current
+  const lesson: Gesture | null = !ready || menu || game.status !== 'playing' ? null
+    : glow !== null || guide !== null ? 'tap'
+    : level !== 1 ? null
+    : game.taps < 3 ? (!knows.pan ? 'pan' : touch && !knows.pinch ? 'pinch' : null)
+    : game.taps < 7 && !knows.hold ? 'hold' : null
+  const aim = glow ?? guide
+  /** ngăn kéo đang cần món được chỉ: bàn tay đi từ đó xuống để thấy hai hình giống nhau */
+  const source = level === 0 && glow === null && aim !== null ? game.active.findIndex((o) => o?.kind === game.board.items[aim].kind) : -1
 
   const begin = (lv: number, seed: number) => { setS(fresh(lv, seed, s.mute, s.noHint)); setGlow(null); setBlocked(null); setMsg(''); setMenu(false); setStamp(null); setName(null); touched.current = Date.now() }
   // đang chơi dở mà đổi màn hoặc xáo lại thì hỏi lại một lần
@@ -98,11 +137,19 @@ export function App({ initial }: { initial: Save }) {
     const { game: next, result } = tap(g, id)
     const snd = (n: Parameters<typeof play>[0]) => { if (!mute) play(n) }
     if (result.type === 'ignored') return
-    if (result.type === 'blocked') { snd('blocked'); setBlocked({ id, by: result.by, n: count.current++ }); setMsg('Món này đang bị đè. Dọn món viền cam trước nhé'); return }
-    if (result.type === 'full') { snd('blocked'); setBlocked({ id, by: [], n: count.current++ }); setMsg('Khay đầy, tìm món cho ngăn kéo nhé'); return }
+    if (result.type === 'blocked') { snd('blocked'); setBlocked({ id, by: result.by, n: count.current++ }); setMsg('Món này đang bị đè, dọn món viền cam trước'); for (const b of result.by) { const p = stage.current!.spot(b); ring(p.x, p.y, 34, '#ff8a3d') } return }
+    if (result.type === 'full') { snd('blocked'); setBlocked({ id, by: [], n: count.current++ }); setMsg('Khay đầy, tìm món cho ngăn kéo'); wobble(tray.current, JOLT, 420); return }
     const to = (result.type === 'order' ? slots.current[result.slot] : tray.current?.children[result.index])?.getBoundingClientRect()
     const it = g.board.items[id]
-    if (from && to) setFly((f) => [...f, { key: count.current++, kind: it.kind, variant: it.variant, from, to }])
+    if (from && to) {
+      const p = mid(from); puff(p.x, from.bottom - from.height * 0.12, from.width)
+      const box = result.type === 'order' ? slots.current[result.slot] : tray.current
+      setFly((f) => [...f, { key: count.current++, kind: it.kind, variant: it.variant, from, to, land: (x, y) => {
+        wobble(box, result.type === 'order' ? GULP : [{ transform: 'none' }, { transform: 'translateY(3px)', offset: 0.35 }, { transform: 'none' }], result.type === 'order' ? 380 : 220)
+        if (result.type !== 'order') return
+        if (result.completed) cheer(x, y); else sparkle(x, y - 18)
+      } }])
+    }
     snd(next.status === 'won' ? 'win' : next.status === 'stuck' ? 'stuck' : result.type === 'tray' ? 'tray' : result.completed ? 'done' : 'order')
     setName(result.type === 'tray' ? { id, n: count.current++ } : null)
     if (result.type === 'order' && result.completed) setStamp({ slot: result.slot, n: count.current++ })
@@ -110,6 +157,24 @@ export function App({ initial }: { initial: Save }) {
     if (id === hinted.current) stage.current?.back()
     hinted.current = null
   }, [])
+
+  // trả món từ khay về phòng: món bay ngược lại, tới nơi mới hiện
+  const giveBack = () => {
+    const id = game.tray[game.tray.length - 1], it = game.board.items[id], from = tray.current?.children[game.tray.length - 1]?.getBoundingClientRect()
+    act(undo(game)); setName(null); sound('tray')
+    if (!from || calm()) return
+    setArrive(id)
+    requestAnimationFrame(() => {
+      const to = stage.current?.rect(id)
+      if (!to) { setArrive(null); return }
+      setFly((f) => [...f, { key: count.current++, kind: it.kind, variant: it.variant, from, to, back: true, land: (x, y) => { setArrive(null); puff(x, y + to.height * 0.4, to.width) } }])
+    })
+  }
+  const rescue = () => {
+    const r = trayBox()
+    act(stashTray(game))
+    if (r) { const p = mid(r); for (const k of [-0.36, -0.18, 0, 0.18, 0.36]) sparkle(p.x + r.width * k, p.y, 5, 9) }
+  }
 
   const showHint = (say = true) => {
     const id = hint(game)
@@ -152,24 +217,25 @@ export function App({ initial }: { initial: Save }) {
           const id = game.tray[i], it = game.board.items[id], back = it && i === game.tray.length - 1 && canUndo(game)
           return <div key={i} className="cell">
             {it && <div key={`mon-${id}`} className="pop"><Icon kind={it.kind} variant={it.variant} /></div>}
-            {back && <button className="undo" aria-label={`Trả ${KINDS[it.kind].name.toLowerCase()} về chỗ cũ`} onClick={() => { act(undo(game)); setName(null); sound('tray') }}><Glyph d="M9 7L4 12l5 5M4.500 12H20" /></button>}
+            {back && <button className="undo" aria-label={`Trả ${KINDS[it.kind].name.toLowerCase()} về chỗ cũ`} onClick={giveBack}><Glyph d="M9 7L4 12l5 5M4.500 12H20" /></button>}
             {name?.id === id && it && <span className="name" key={`ten-${name.n}`}>{KINDS[it.kind].name}</span>}
           </div>
         })}
       </div>
-      <p className={`toast ${!text && left === 1 ? 'warn' : ''}`} role="status" hidden={game.status !== 'playing' || !(text || left === 1)}>{text || 'Khay còn 1 ô!'}</p>
+      {/* không hiện chữ trên màn hình; câu này chỉ để trình đọc màn hình đọc lên */}
+      <p className="unseen" role="status">{msg || (left === 1 && game.status === 'playing' ? 'Khay còn 1 ô' : '')}</p>
     </div>
 
     <div className="room" ref={room}>
-      <Stage api={stage} top={top} room={LEVELS[level].room} game={game} orders={total} glow={glow ?? guide} shake={blocked?.id ?? null} blockers={blocked?.by ?? []} onTap={onTap} onPeek={peeked} onView={setFull} />
+      <Stage api={stage} top={top} room={LEVELS[level].room} game={game} orders={total} glow={glow ?? guide} shake={blocked?.id ?? null} blockers={blocked?.by ?? []} onTap={onTap} onPeek={peeked} onView={setFull} onMove={learn} arrive={arrive} />
       {game.status !== 'playing' && <div className={`veil ${game.status}`}><div className="card" role="dialog" aria-modal="true" aria-labelledby="t">
         {game.status === 'won' ? <>
           <h2 id="t">{LEVELS[level].name} gọn rồi!</h2><p>{game.board.items.length} món trong {clock(s.secs)}{game.rescues ? '' : ', không cần cất khay lần nào'}.</p>
           <div className="row">{level < LEVELS.length - 1 ? <button onClick={() => begin(level + 1, 3)}>Sang màn {level + 2}</button> : <button onClick={() => begin(0, 3)}>Chơi lại từ đầu</button>}<button onClick={() => begin(level, s.seed + 1)}>Chơi lại màn này</button></div>
         </> : <>
           <h2 id="t">Khay đầy mất rồi</h2><p>Không còn món nào bỏ được vào ngăn kéo. Bạn đã xong {game.done.length}/{total} ngăn.</p>
-          <div className="row"><button onClick={() => act(stashTray(game))}>Cất khay để chơi tiếp</button><button onClick={() => begin(level, s.seed + 1)}>Xáo lại màn</button></div>
-          {canUndo(game) && <button className="plain" onClick={() => act(undo(game))}>Hoàn tác món vừa nhặt</button>}
+          <div className="row"><button onClick={rescue}>Cất khay để chơi tiếp</button><button onClick={() => begin(level, s.seed + 1)}>Xáo lại màn</button></div>
+          {canUndo(game) && <button className="plain" onClick={giveBack}>Hoàn tác món vừa nhặt</button>}
           <small>5 món được cất vào tủ, tự ra khi có ngăn cần. Bản thật: lần đầu mỗi màn miễn phí, sau đó xem quảng cáo hoặc dùng xu.</small>
         </>}
       </div></div>}
@@ -187,6 +253,10 @@ export function App({ initial }: { initial: Save }) {
       </div>
       <div className="row"><button onClick={() => setMenu(false)}>Chơi tiếp</button></div>
     </div></div>}
+    {lesson && <Hand key={lesson === 'tap' ? `tap${aim}` : lesson} gesture={lesson}
+      at={() => (lesson === 'tap' ? (aim !== null && stage.current ? stage.current.spot(aim) : null) : stage.current?.middle() ?? null)}
+      from={source >= 0 ? () => { const r = slots.current[source]?.getBoundingClientRect(); return r ? { x: r.x + r.width / 2, y: r.y + 30 } : null } : undefined} />}
+    <canvas className="fx" ref={mount} aria-hidden="true" />
     {fly.map((f) => <Flyer key={f.key} f={f} end={() => setFly((l) => l.filter((x) => x.key !== f.key))} />)}
   </main>
 }
