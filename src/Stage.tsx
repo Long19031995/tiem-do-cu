@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
-import { WALL } from './engine/levels'
+import type { Room } from './engine/room'
+import { Shelf, RoomArt } from './RoomArt'
 import type { Game, Item } from './engine/game'
 import { Shape } from './Shape'
 
@@ -25,8 +26,8 @@ function near(target: Element, x: number, y: number) {
   return null
 }
 
-export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api, orders }: {
-  game: Game; glow: number | null; shake: number | null; blockers: number[]; orders: number
+export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api, orders, room }: {
+  game: Game; glow: number | null; shake: number | null; blockers: number[]; orders: number; room: Room
   onTap(id: number): void; onPeek(): void; onView(full: boolean): void; api: Ref<StageApi>
 }) {
   const el = useRef<SVGSVGElement>(null)
@@ -136,26 +137,18 @@ export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api,
   }
 
   const gone = new Set(game.gone)
-  const perRow = Math.max(4, Math.ceil(orders / 2)), step = (W - 60) / perRow
   const lens = peek && { wx: (peek.x - view.x) / view.k, wy: (peek.y - view.y) / view.k }
   return (<>
     <svg ref={el} className="stage" role="group" aria-label="Căn phòng đang bừa" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       <g className={smooth ? 'cam smooth' : 'cam'} style={{ transform: `translate(${view.x}px,${view.y}px) scale(${view.k})` }}>
-        <rect x="-3000" y="-3000" width="7000" height={3000 + WALL} fill="#2b5455" />
-        {Array.from({ length: 60 }, (_, i) => <rect key={i} x={-3000 + i * 120} y="-3000" width="60" height={3000 + WALL} fill="#2f5a5b" />)}
-        <rect x="-3000" y={WALL - 14} width="7000" height="24" fill="#123c3d" />
-        <rect x="-3000" y={WALL + 10} width="7000" height="4000" fill="#4d3b3a" />
-        {Array.from({ length: 14 }, (_, i) => <rect key={i} x="-3000" y={WALL + 90 + i * 88} width="7000" height="4" fill="#403030" />)}
-        <rect x="26" y={WALL + 40} width={W - 52} height={H - WALL - 66} rx="26" fill="#67504f" />
-        <rect x="42" y={WALL + 56} width={W - 84} height={H - WALL - 98} rx="16" fill="none" stroke="#8d7561" strokeWidth="6" />
-        {[104, 212].map((y) => <g key={y}><rect x="16" y={y} width={W - 32} height="13" rx="3" fill="#c98a4b" /><rect x="16" y={y + 13} width={W - 32} height="9" fill="#123c3d" opacity=".55" /></g>)}
-        {game.done.map((kind, i) => <g key={i} transform={`translate(${30 + step * ((i % perRow) + 0.5)} ${(i < perRow ? 104 : 212) - 37}) scale(.64)`}><g className="shelved"><Shape kind={kind} /></g></g>)}
+        <RoomArt room={room} width={W} />
+        <Shelf room={room} width={W} done={game.done} total={orders} />
         <g id="mon-do">{items.map((it) => gone.has(it.id) ? null :
           <Piece key={it.id} item={it} state={(it.id === glow ? 'glow ' : '') + (it.id === shake ? 'shake ' : '') + (blockers.includes(it.id) ? 'over ' : '') + (it.id === peek?.id ? 'thin' : '')} />)}</g>
       </g>
     </svg>
     {peek && lens && <div className="lens" style={{ left: peek.x, top: peek.y < 190 ? peek.y + 130 : peek.y - 130 }} aria-hidden="true">
-      <svg viewBox={`${lens.wx - 80} ${lens.wy - 80} 160 160`}><rect x={lens.wx - 80} y={lens.wy - 80} width="160" height="160" fill="#67504f" /><use href="#mon-do" /></svg>
+      <svg viewBox={`${lens.wx - 80} ${lens.wy - 80} 160 160`}><rect x={lens.wx - 80} y={lens.wy - 80} width="160" height="160" fill={room.floor} /><use href="#mon-do" /></svg>
     </div>}
   </>)
 }

@@ -1,20 +1,30 @@
 import { autoplay, blockers, freeItems, startGame, type Board, type Game, type Item, type Order } from './game'
 import { ALL_KINDS, type Kind } from './kinds'
+import { canRest, type Box, type Room } from './room'
 
 export interface Level { name: string; note: string; kinds: number; items: number; baskets: number; width: number; height: number
   /** 0–1: tỉ lệ ngăn kéo cố ý hỏi loại đang bị vùi thay vì loại đang lộ */
-  bury: number }
+  bury: number
+  room: Room }
+
+const box = (u: number, v: number, w: number, d: number, h: number, look: Box['look']): Box => ({ u, v, w, d, h, look })
+const teal = { wall: '#5d8f8a', wall2: '#4b7a77' }, sand = { wall: '#c9a779', wall2: '#b08e63' }, rose = { wall: '#b98479', wall2: '#a16f66' }
+const oak = { floor: '#6b4c40', line: '#5a3e34' }, stone = { floor: '#59565c', line: '#4a474d' }
 
 export const LEVELS: Level[] = [
-  { name: 'Góc cửa sổ', note: 'Làm quen với ngăn kéo và khay', kinds: 5, items: 18, baskets: 2, width: 720, height: 760, bury: 0 },
-  { name: 'Quầy thu ngân', note: 'Đồ bắt đầu chồng lên nhau', kinds: 7, items: 30, baskets: 2, width: 740, height: 860, bury: 0 },
-  { name: 'Kệ sách cũ', note: 'Cần tính trước vài bước', kinds: 9, items: 42, baskets: 2, width: 760, height: 940, bury: 0 },
-  { name: 'Bàn trà', note: 'Mở ngăn thứ ba', kinds: 11, items: 56, baskets: 3, width: 840, height: 960, bury: 0.12 },
-  { name: 'Gác xép', note: 'Đồ bị vùi nhiều hơn', kinds: 12, items: 70, baskets: 3, width: 920, height: 980, bury: 0.13 },
-  { name: 'Kho sau nhà', note: 'Căn phòng chật nhất', kinds: 14, items: 84, baskets: 3, width: 1000, height: 1000, bury: 0.08 },
+  { name: 'Góc cửa sổ', note: 'Làm quen với ngăn kéo và khay', kinds: 5, items: 18, baskets: 2, width: 720, height: 840, bury: 0,
+    room: { x0: 330, y0: 235, ...teal, ...oak, rug: '#7d6f86', window: true, boxes: [box(0, 40, 110, 300, 95, 'wood'), box(250, 210, 230, 150, 62, 'pale')] } },
+  { name: 'Quầy thu ngân', note: 'Đồ bắt đầu chồng lên nhau', kinds: 7, items: 30, baskets: 2, width: 740, height: 880, bury: 0,
+    room: { x0: 350, y0: 235, ...sand, ...oak, rug: '#5f7a78', window: false, boxes: [box(0, 60, 120, 380, 105, 'dark'), box(270, 250, 260, 140, 80, 'wood')] } },
+  { name: 'Kệ sách cũ', note: 'Cần tính trước vài bước', kinds: 9, items: 42, baskets: 2, width: 780, height: 920, bury: 0,
+    room: { x0: 370, y0: 235, ...rose, ...oak, rug: '#6c7f86', window: true, boxes: [box(0, 40, 120, 180, 120, 'wood'), box(0, 260, 130, 200, 70, 'cloth'), box(290, 260, 220, 190, 60, 'dark')] } },
+  { name: 'Bàn trà', note: 'Mở ngăn thứ ba', kinds: 11, items: 56, baskets: 3, width: 860, height: 960, bury: 0.12,
+    room: { x0: 400, y0: 240, ...teal, ...stone, rug: '#8a6d62', window: true, boxes: [box(0, 60, 130, 330, 85, 'cloth'), box(290, 250, 300, 220, 70, 'wood')] } },
+  { name: 'Gác xép', note: 'Đồ bị vùi nhiều hơn', kinds: 12, items: 70, baskets: 3, width: 940, height: 990, bury: 0.13,
+    room: { x0: 430, y0: 240, ...sand, ...oak, rug: '#6d6680', window: true, boxes: [box(0, 40, 130, 190, 130, 'dark'), box(0, 270, 130, 230, 80, 'wood'), box(300, 200, 180, 160, 85, 'pale'), box(330, 480, 220, 150, 60, 'cloth')] } },
+  { name: 'Kho sau nhà', note: 'Căn phòng chật nhất', kinds: 14, items: 84, baskets: 3, width: 1000, height: 1030, bury: 0.08,
+    room: { x0: 460, y0: 240, ...rose, ...stone, rug: '#5d6f6a', window: false, boxes: [box(0, 50, 130, 420, 110, 'wood'), box(300, 180, 230, 180, 90, 'dark'), box(290, 470, 260, 170, 65, 'pale')] } },
 ]
-/** Phần tường và kệ phía trên, không đặt đồ. */
-export const WALL = 250
 
 export function rng(seed: number) {
   let a = seed >>> 0
@@ -52,14 +62,16 @@ function makeBoard(level: Level, kinds: Kind[], rand: () => number): Board {
   const items: Item[] = []
   for (const kind of bag) {
     // chọn chỗ thưa nhất trong vài chỗ thử, để đồ trải đều mà vẫn chồng tự nhiên
-    let spot = { x: 0, y: 0 }, far = -1
-    for (let t = 0; t < 7; t++) {
-      const x = pad + rand() * (level.width - pad * 2)
-      const y = WALL + pad + rand() * (level.height - WALL - pad * 2)
+    let spot = { x: level.room.x0, y: level.height - 200 }, far = -1, tried = 0
+    for (let t = 0; t < 40 && tried < 7; t++) {
+      const x = Math.round(pad + rand() * (level.width - pad * 2))
+      const y = Math.round(150 + rand() * (level.height - 150 - pad))
+      if (!canRest(level.room, x, y + 24)) continue
+      tried++
       const near = items.slice(-Math.ceil(level.items / 2)).reduce((m, i) => Math.min(m, Math.hypot(i.x - x, i.y - y)), 1e9)
       if (near > far) { far = near; spot = { x, y } }
     }
-    items.push({ id: items.length, kind, variant: Math.floor(rand() * 3), x: Math.round(spot.x), y: Math.round(spot.y), rot: Math.round(rand() * 44 - 22) })
+    items.push({ id: items.length, kind, variant: Math.floor(rand() * 3), ...spot, rot: Math.round(rand() * 44 - 22) })
   }
   return { items, width: level.width, height: level.height }
 }

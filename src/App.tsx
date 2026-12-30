@@ -7,7 +7,7 @@ import { Icon } from './Shape'
 import { play } from './sound'
 import { Stage, type StageApi } from './Stage'
 
-const KEY = 'tiem-do-cu-demo-v2'
+const KEY = 'tiem-do-cu-demo-v3'
 interface Save { level: number; seed: number; game: Game; secs: number; mute: boolean }
 interface Hot { ready?(f: (d: { save?: Save }) => void): void; snapshot?(f: () => { save: Save }): void; data?: { save?: Save } }
 const hot = () => (window as unknown as { claude?: { hot?: Hot } }).claude?.hot
@@ -123,7 +123,7 @@ export function App({ initial }: { initial: Save }) {
     </div>
 
     <div className="room">
-      <Stage api={stage} game={game} orders={total} glow={glow ?? guide} shake={blocked?.id ?? null} blockers={blocked?.by ?? []} onTap={onTap} onPeek={peeked} onView={setFull} />
+      <Stage api={stage} room={LEVELS[level].room} game={game} orders={total} glow={glow ?? guide} shake={blocked?.id ?? null} blockers={blocked?.by ?? []} onTap={onTap} onPeek={peeked} onView={setFull} />
       <p className="toast" role="status" hidden={!text}>{text}</p>
       {game.status === 'playing' && <div className="tools">
         <button onClick={() => { act(undo(game)); sound('tray') }} disabled={!canUndo(game)}><Glyph d="M9 7L4 12l5 5M4.5 12H15a5 5 0 0 1 0 10h-2" /><span>Hoàn tác</span></button>

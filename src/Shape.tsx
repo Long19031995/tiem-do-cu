@@ -29,23 +29,25 @@ const DRAW: Record<Kind, (p: P) => ReactNode> = {
   clock: (p) => <>
     <path d="M-26 34L-34 48M26 34L34 48" stroke={p.d} strokeWidth="9" strokeLinecap="round" />
     <circle cx="-22" cy="-34" r="14" fill={p.l} /><circle cx="22" cy="-34" r="14" fill={p.l} /><path d="M-5-48H5V-32H-5Z" fill={p.d} />
-    <circle cy="4" r="39" fill={p.m} /><circle cy="4" r="29" fill={PAPER} />
+    <circle cx="7" cy="1" r="39" fill={p.d} /><circle cy="4" r="39" fill={p.m} /><circle cy="4" r="29" fill={PAPER} />
     <path d="M0-19V-14M0 22V27M-23 4H-18M18 4H23" stroke={INK} strokeWidth="4" /><path d="M0-10V4L12 12" fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></>,
   radio: (p) => <>
     <path d="M24-28L48-42" stroke={STEEL} strokeWidth="5" strokeLinecap="round" />
-    <rect x="-56" y="-30" width="112" height="68" rx="13" fill={p.m} /><path d="M-56 18H56V25Q56 38 43 38H-43Q-56 38-56 25Z" fill={p.d} />
+    <path d="M-52-22L-38-38H50L56-30V22L44 36Z" fill={p.l} /><path d="M42-22L56-34V22L42 38Z" fill={p.d} />
+    <rect x="-56" y="-26" width="100" height="64" rx="10" fill={p.m} />
     <rect x="-47" y="-21" width="48" height="44" rx="6" fill={p.l} /><path d="M-41-12H-5M-41-3H-5M-41 6H-5M-41 15H-5" stroke={p.d} strokeWidth="4" />
-    <rect x="9" y="-21" width="38" height="17" rx="4" fill={PAPER} /><path d="M32-20V-5" stroke="#d9553b" strokeWidth="3" />
-    <circle cx="18" cy="11" r="9" fill={PAPER} /><circle cx="40" cy="11" r="9" fill={PAPER} /></>,
+    <rect x="6" y="-19" width="31" height="16" rx="3" fill={PAPER} /><path d="M24-18V-4" stroke="#d9553b" strokeWidth="3" />
+    <circle cx="13" cy="14" r="8" fill={PAPER} /><circle cx="32" cy="14" r="8" fill={PAPER} /></>,
   camera: (p) => <>
     <rect x="-20" y="-37" width="40" height="18" rx="5" fill={STEEL} /><rect x="-44" y="-31" width="16" height="9" rx="3" fill={INK} />
-    <rect x="-50" y="-25" width="100" height="60" rx="10" fill={STEEL} /><rect x="-50" y="-10" width="100" height="36" fill={p.m} />
-    <circle cy="7" r="25" fill={INK} /><circle cy="7" r="17" fill="#56738a" /><path d="M-10 2A12 12 0 0 1 2-5" fill="none" stroke="#dff1fa" strokeWidth="5" strokeLinecap="round" />
-    <rect x="30" y="-20" width="13" height="7" rx="2" fill="#f8d987" /></>,
+    <path d="M-46-20L-34-32H46L52-24V22L40 34Z" fill="#e6e8e9" /><path d="M38-20L52-28V22L38 35Z" fill="#8f979c" />
+    <rect x="-50" y="-22" width="90" height="57" rx="8" fill={STEEL} /><rect x="-50" y="-8" width="90" height="33" fill={p.m} />
+    <circle cx="-5" cy="8" r="24" fill={INK} /><circle cx="-5" cy="8" r="16" fill="#56738a" /><path d="M-15 3A12 12 0 0 1-3-4" fill="none" stroke="#dff1fa" strokeWidth="5" strokeLinecap="round" />
+    <rect x="22" y="-18" width="12" height="7" rx="2" fill="#f8d987" /></>,
   book: (p) => <>
-    <rect x="-39" y="-50" width="78" height="100" rx="7" fill={p.d} /><path d="M-30 36H35V45H-30Z" fill={PAPER} />
-    <path d="M-39-43Q-39-50-32-50H39V36H-30Q-39 36-39 43Z" fill={p.m} /><path d="M-28-50V36" stroke={p.d} strokeWidth="4" />
-    <rect x="-16" y="-36" width="44" height="28" rx="3" fill={p.l} /><path d="M-8-26H20M-8-18H10" stroke={p.d} strokeWidth="4" strokeLinecap="round" /><circle cx="6" cy="14" r="9" fill={p.l} /></>,
+    <path d="M-38-44L-26-51H40V38L28 50H-38Z" fill={p.d} /><path d="M28-40L38-48V36L28 46Z" fill={PAPER} /><path d="M-34 40H28V46H-34Z" fill={PAPER} />
+    <path d="M-39-40Q-39-45-33-45H29V38H-39Z" fill={p.m} /><path d="M-29-45V38" stroke={p.d} strokeWidth="4" />
+    <rect x="-20" y="-34" width="40" height="27" rx="3" fill={p.l} /><path d="M-13-25H13M-13-17H4" stroke={p.d} strokeWidth="4" strokeLinecap="round" /><circle cx="0" cy="15" r="9" fill={p.l} /></>,
   lamp: (p) => <>
     <path d="M-15-42Q0-66 15-42" fill="none" stroke={INK} strokeWidth="4" /><rect x="-13" y="-48" width="26" height="10" rx="3" fill={p.d} />
     <path d="M-13-38H13Q30-16 17 12H-17Q-30-16-13-38Z" fill="#d6edf0" /><path d="M0-26Q14-8 7 4Q0 10-7 4Q-14-6 0-26Z" fill="#f39a2d" /><path d="M0-10Q6-2 0 5Q-6-1 0-10Z" fill="#fff0a8" />
