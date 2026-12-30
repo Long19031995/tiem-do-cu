@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { canUndo, hint, stashTray, tap, TRAY_SIZE, undo, type Game, type Order } from './engine/game'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { canUndo, hint, stashTray, tap, TRAY_SIZE, undo, type Game } from './engine/game'
 import { createLevel, LEVELS } from './engine/levels'
 import { KINDS, type Kind } from './engine/kinds'
 import { Install } from './Install'
@@ -7,12 +7,12 @@ import { Icon, Paints } from './Shape'
 import { play } from './sound'
 import { Stage, type StageApi } from './Stage'
 
-const KEY = 'tiem-do-cu-demo-v4'
-interface Save { level: number; seed: number; game: Game; secs: number; mute: boolean }
+const KEY = 'tiem-do-cu-demo-v5'
+interface Save { level: number; seed: number; game: Game; secs: number; mute: boolean; noHint?: boolean }
 interface Hot { ready?(f: (d: { save?: Save }) => void): void; snapshot?(f: () => { save: Save }): void; data?: { save?: Save } }
 const hot = () => (window as unknown as { claude?: { hot?: Hot } }).claude?.hot
 
-const fresh = (level: number, seed: number, mute = false): Save => ({ level, seed, game: createLevel(level, seed), secs: 0, mute })
+const fresh = (level: number, seed: number, mute = false, noHint = false): Save => ({ level, seed, game: createLevel(level, seed), secs: 0, mute, noHint })
 export function load(): Save {
   try { const s = JSON.parse(localStorage.getItem(KEY)!) as Save; if (s.game.board.items.length && LEVELS[s.level]) return s } catch { /* chưa có bản lưu */ }
   return fresh(0, 3)
@@ -41,7 +41,10 @@ export function App({ initial }: { initial: Save }) {
   const [msg, setMsg] = useState('')
   const [fly, setFly] = useState<Fly[]>([])
   const [menu, setMenu] = useState(false)
-  const [full, setFull] = useState(false)
+  const [full, setFull] = useState(true)
+  const [name, setName] = useState<{ id: number; n: number } | null>(null)
+  const [top, setTop] = useState(0)
+  const hud = useRef<HTMLDivElement>(null), room = useRef<HTMLDivElement>(null), touched = useRef(Date.now())
   const [stamp, setStamp] = useState<{ slot: number; n: number } | null>(null)
   const [knowsPeek, setKnowsPeek] = useState(false)
   const peeked = useCallback(() => { setKnowsPeek(true); setMsg('') }, [])
@@ -65,11 +68,25 @@ export function App({ initial }: { initial: Save }) {
 
   useEffect(() => { if (game.status === 'won') stage.current?.overview() }, [game.status])
 
+  useEffect(() => { if (name) { const t = setTimeout(() => setName(null), 1700); return () => clearTimeout(t) } }, [name])
+
+  // ngăn kéo và khay nổi trên tường; đo chiều cao để phòng tự chừa chỗ. Xoay ngang thì chúng nằm cạnh phòng nên không cần chừa.
+  useLayoutEffect(() => {
+    const measure = () => {
+      const h = hud.current!.getBoundingClientRect(), r = room.current!.getBoundingClientRect()
+      setTop(h.right <= r.left + 1 ? 0 : Math.round(h.bottom - r.top))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(hud.current!); ro.observe(room.current!)
+    return () => ro.disconnect()
+  }, [])
+
   // hướng dẫn: ba món đầu của màn 1 tự sáng lên
   const guide = level === 0 && game.taps < 3 ? hint(game) : null
-  const text = msg || (level === 0 && game.taps < 3 ? 'Chạm món đồ khớp với hình trên ngăn kéo' : level === 0 && game.taps < 6 ? 'Món chưa cần sẽ nằm chờ ở khay' : left === 1 ? 'Khay còn 1 ô trống' : level === 1 && game.taps < 4 && !knowsPeek ? 'Giữ ngón tay trên một món để soi bên dưới' : '')
+  const text = msg || (level === 0 && game.taps < 3 ? 'Chạm món đồ giống hình trên ngăn kéo' : level === 0 && game.taps < 5 ? 'Món chưa cần sẽ nằm chờ ở khay' : level === 1 && game.taps < 2 ? 'Kéo sang hai bên để xem hết phòng' : level === 1 && game.taps < 5 && !knowsPeek ? 'Giữ ngón tay trên một món để soi bên dưới' : '')
 
-  const begin = (lv: number, seed: number) => { setS(fresh(lv, seed, s.mute)); setGlow(null); setBlocked(null); setMsg(''); setMenu(false); setStamp(null) }
+  const begin = (lv: number, seed: number) => { setS(fresh(lv, seed, s.mute, s.noHint)); setGlow(null); setBlocked(null); setMsg(''); setMenu(false); setStamp(null); setName(null); touched.current = Date.now() }
   // đang chơi dở mà đổi màn hoặc xáo lại thì hỏi lại một lần
   const risky = (key: string, run: () => void) => { if (game.taps < 5 || game.status !== 'playing' || sure === key) { setSure(null); run() } else setSure(key) }
   const act = (g: Game) => { setS((v) => ({ ...v, game: g })); setGlow(null); setMsg('') }
@@ -80,57 +97,70 @@ export function App({ initial }: { initial: Save }) {
     const { game: next, result } = tap(g, id)
     const snd = (n: Parameters<typeof play>[0]) => { if (!mute) play(n) }
     if (result.type === 'ignored') return
-    if (result.type === 'blocked') { snd('blocked'); setBlocked({ id, by: result.by, n: count.current++ }); setMsg('Món này đang bị đè. Dọn món viền vàng trước nhé'); return }
-    if (result.type === 'full') { snd('blocked'); setBlocked({ id, by: [], n: count.current++ }); setMsg('Khay đầy. Vẫn còn món bỏ được vào ngăn kéo'); return }
+    if (result.type === 'blocked') { snd('blocked'); setBlocked({ id, by: result.by, n: count.current++ }); setMsg('Món này đang bị đè. Dọn món viền cam trước nhé'); return }
+    if (result.type === 'full') { snd('blocked'); setBlocked({ id, by: [], n: count.current++ }); setMsg('Khay đầy, tìm món cho ngăn kéo nhé'); return }
     const to = (result.type === 'order' ? slots.current[result.slot] : tray.current?.children[result.index])?.getBoundingClientRect()
     const it = g.board.items[id]
     if (from && to) setFly((f) => [...f, { key: count.current++, kind: it.kind, variant: it.variant, from, to }])
     snd(next.status === 'won' ? 'win' : next.status === 'stuck' ? 'stuck' : result.type === 'tray' ? 'tray' : result.completed ? 'done' : 'order')
+    setName(result.type === 'tray' ? { id, n: count.current++ } : null)
     if (result.type === 'order' && result.completed) setStamp({ slot: result.slot, n: count.current++ })
     setS((v) => ({ ...v, game: next })); setGlow(null); setMsg('')
     if (id === hinted.current) stage.current?.back()
     hinted.current = null
   }, [])
 
-  const showHint = () => {
+  const showHint = (say = true) => {
     const id = hint(game)
     if (id === null) return
-    setGlow(id); hinted.current = id; stage.current?.focus(id)
+    setGlow(id)
+    if (!stage.current?.sees(id)) { hinted.current = id; stage.current?.focus(id) }
     const fits = game.active.some((o) => o?.kind === game.board.items[id].kind)
-    setMsg(fits ? `Nhặt ${KINDS[game.board.items[id].kind].name.toLowerCase()} này` : 'Dời món này để lộ món đang cần')
+    if (say || !fits) setMsg(fits ? `Nhặt ${KINDS[game.board.items[id].kind].name.toLowerCase()} này` : 'Dời món này để lộ món đang cần')
   }
+  // để yên một lúc thì tự gợi ý, khỏi phải tìm nút
+  const idle = useRef(() => {}); idle.current = () => {
+    if (s.noHint || menu || glow !== null || game.status !== 'playing' || document.hidden || Date.now() - touched.current < 12000) return
+    touched.current = Date.now(); showHint(false)
+  }
+  useEffect(() => { const t = setInterval(() => idle.current(), 1000); return () => clearInterval(t) }, [])
 
-  const upcoming = game.queue.slice(0, 2)
-  const label = (o: Order) => <><Icon kind={o.kind} /><div><strong>{KINDS[o.kind].name}</strong><span className="pips" aria-label={`${o.got} trên ${o.need}`}>{Array.from({ length: o.need }, (_, n) => <i key={n} className={n < o.got ? 'on' : ''} />)}</span></div></>
+  const soon = game.active.length < 3 ? game.queue[0] : undefined
 
-  return <main>
+  return <main style={{ '--wall': LEVELS[level].room.wall } as CSSProperties} onPointerDownCapture={() => { touched.current = Date.now() }}>
     <Paints />
-    <header>
-      <button className="round" aria-label="Cài đặt" onClick={() => { setSure(null); setMenu(true) }}><Glyph d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5" /></button>
-      <div className="where"><h1>{LEVELS[level].name}</h1><div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={game.done.length} aria-label="Số ngăn đã xong"><i style={{ width: `${(100 * game.done.length) / total}%` }} /></div></div>
-      <div className="next" aria-label={upcoming.length ? `Sắp cần: ${upcoming.map((o) => KINDS[o.kind].name).join(', ')}` : 'Không còn ngăn nào nữa'}>
-        <span>{upcoming.length ? 'Sắp cần' : 'Ngăn cuối'}</span>{upcoming.map((o) => <Icon key={o.id} kind={o.kind} />)}
-      </div>
-    </header>
+    <div className="hud" ref={hud}>
+      <header>
+        <div className="where"><h1><small>Màn {level + 1}</small> {LEVELS[level].name}</h1><div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={game.done.length} aria-label="Số ngăn đã xong"><i style={{ width: `${(100 * game.done.length) / total}%` }} /></div></div>
+        {!full && game.status === 'playing' && <button className="round" aria-label="Xem toàn cảnh" onClick={() => stage.current?.overview()}><Glyph d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" /></button>}
+        <button className="round" aria-label="Gợi ý" disabled={game.status !== 'playing'} onClick={() => showHint()}><Glyph d="M9 18h6M10 21.500h4M8 14.500a6.5 6.5 0 1 1 8 0c-.7.6-1 1.2-1 2H9c0-.8-.3-1.4-1-2" /></button>
+        <button className="round" aria-label="Cài đặt" onClick={() => { setSure(null); setMenu(true) }}><Glyph d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5" /></button>
+      </header>
 
-    <section className="drawers" aria-label="Ngăn kéo đang cần đồ">
-      {game.active.map((o, i) => <div key={i} className="drawer" ref={(e) => { slots.current[i] = e }}>
-        {o ? <div className="label" key={o.id}>{label(o)}</div> : <em>Đã xong</em>}
-        {stamp?.slot === i && <div className="stamp" key={stamp.n}><Glyph d="M4 13l5 5L20 6" /><b>Đủ rồi!</b></div>}
-      </div>)}
-    </section>
-    <div className={`tray ${left <= 1 ? 'low' : ''}`} ref={tray} aria-label={`Khay chờ, còn ${left} ô`}>
-      {Array.from({ length: TRAY_SIZE }, (_, i) => { const id = game.tray[i]; const it = game.board.items[id]; return <div key={i} className="cell">{it && <div key={id} className="pop"><Icon kind={it.kind} variant={it.variant} /></div>}</div> })}
+      <section className="drawers" aria-label="Ngăn kéo đang cần đồ">
+        {game.active.map((o, i) => <div key={i} className={`drawer ${o ? '' : 'empty'}`} ref={(e) => { slots.current[i] = e }}>
+          {o ? <div className="label" key={o.id}><Icon kind={o.kind} /><strong>{KINDS[o.kind].name}</strong><span className="count" key={o.got} aria-label={`${o.got} trên ${o.need}`}>{o.got}/{o.need}</span></div> : <em>Đã xong</em>}
+          {stamp?.slot === i && <div className="stamp" key={stamp.n}><Glyph d="M4 13l5 5L20 6" /><b>Đủ rồi!</b></div>}
+        </div>)}
+        {game.active.length < 3 && <div className="drawer shut" aria-label={soon ? `Sắp tới: ${KINDS[soon.kind].name}` : 'Không còn ngăn nào nữa'}>
+          <div className="label" key={soon?.id ?? 'het'}>{soon && <Icon kind={soon.kind} />}<strong>{soon ? 'Sắp tới' : 'Hết rồi'}</strong></div></div>}
+      </section>
+
+      <div className={`tray ${left <= 1 && game.status === 'playing' ? 'low' : ''}`} ref={tray} aria-label={`Khay chờ, còn ${left} ô`}>
+        {Array.from({ length: TRAY_SIZE }, (_, i) => {
+          const id = game.tray[i], it = game.board.items[id], back = it && i === game.tray.length - 1 && canUndo(game)
+          return <div key={i} className="cell">
+            {it && <div key={`mon-${id}`} className="pop"><Icon kind={it.kind} variant={it.variant} /></div>}
+            {back && <button className="undo" aria-label={`Trả ${KINDS[it.kind].name.toLowerCase()} về chỗ cũ`} onClick={() => { act(undo(game)); setName(null); sound('tray') }}><Glyph d="M9 7L4 12l5 5M4.500 12H20" /></button>}
+            {name?.id === id && it && <span className="name" key={`ten-${name.n}`}>{KINDS[it.kind].name}</span>}
+          </div>
+        })}
+      </div>
+      <p className={`toast ${!text && left === 1 ? 'warn' : ''}`} role="status" hidden={game.status !== 'playing' || !(text || left === 1)}>{text || 'Khay còn 1 ô!'}</p>
     </div>
 
-    <div className="room">
-      <Stage api={stage} room={LEVELS[level].room} game={game} orders={total} glow={glow ?? guide} shake={blocked?.id ?? null} blockers={blocked?.by ?? []} onTap={onTap} onPeek={peeked} onView={setFull} />
-      <p className="toast" role="status" hidden={!text}>{text}</p>
-      {game.status === 'playing' && <div className="tools">
-        <button onClick={() => { act(undo(game)); sound('tray') }} disabled={!canUndo(game)}><Glyph d="M9 7L4 12l5 5M4.5 12H15a5 5 0 0 1 0 10h-2" /><span>Hoàn tác</span></button>
-        {!full && <button onClick={() => stage.current?.overview()}><Glyph d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" /><span>Toàn cảnh</span></button>}
-        <button className="main" onClick={showHint}><Glyph d="M9 18h6M10 21.500h4M8 14.500a6.5 6.5 0 1 1 8 0c-.7.6-1 1.2-1 2H9c0-.8-.3-1.4-1-2" /><span>Gợi ý</span></button>
-      </div>}
+    <div className="room" ref={room}>
+      <Stage api={stage} top={top} room={LEVELS[level].room} game={game} orders={total} glow={glow ?? guide} shake={blocked?.id ?? null} blockers={blocked?.by ?? []} onTap={onTap} onPeek={peeked} onView={setFull} />
       {game.status !== 'playing' && <div className={`veil ${game.status}`}><div className="card" role="dialog" aria-modal="true" aria-labelledby="t">
         {game.status === 'won' ? <>
           <h2 id="t">{LEVELS[level].name} gọn rồi!</h2><p>{game.board.items.length} món trong {clock(s.secs)}{game.rescues ? '' : ', không cần cất khay lần nào'}.</p>
@@ -149,6 +179,7 @@ export function App({ initial }: { initial: Save }) {
       <nav aria-label="Chọn màn">{LEVELS.map((l, i) => <button key={l.name} aria-current={i === level} onClick={() => (i === level ? setMenu(false) : risky(`m${i}`, () => begin(i, 1 + Math.floor(Math.random() * 9999))))}><b>{i + 1}</b> {sure === `m${i}` ? 'Bỏ ván này? Bấm lần nữa' : l.name}<small>{i === level ? 'đang chơi' : `${l.items} món`}</small></button>)}</nav>
       <div className="menu">
         <button role="switch" aria-checked={!s.mute} onClick={() => setS({ ...s, mute: !s.mute })}>Âm thanh<i /></button>
+        <button role="switch" aria-checked={!s.noHint} onClick={() => setS({ ...s, noHint: !s.noHint })}>Tự gợi ý khi để yên<i /></button>
         <button onClick={() => risky('xao', () => begin(level, s.seed + 1))}>{sure === 'xao' ? 'Bỏ ván này? Bấm lần nữa' : 'Xáo lại màn này'}</button>
         <Install />
       </div>

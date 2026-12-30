@@ -17,8 +17,8 @@ const oak = { floor: '#dfb083', line: '#c69365' }, stone = { floor: '#d8d0d6', l
 export const JITTER = 60
 
 export const LEVELS: Level[] = [
-  { name: 'Góc cửa sổ', note: 'Làm quen với ngăn kéo và khay', kinds: 5, items: 18, baskets: 2, width: 720, height: 840, bury: 0, pile: 0.3,
-    room: { x0: 330, y0: 235, ...teal, ...oak, rug: '#b9a8d3', window: true, boxes: [box(0, 40, 110, 300, 95, 'wood'), box(250, 210, 230, 150, 62, 'pale')] } },
+  { name: 'Góc cửa sổ', note: 'Làm quen với ngăn kéo và khay', kinds: 4, items: 12, baskets: 2, width: 540, height: 740, bury: 0, pile: 0.1,
+    room: { x0: 235, y0: 205, ...teal, ...oak, rug: '#b9a8d3', window: true, boxes: [box(0, 30, 92, 230, 84, 'wood'), box(170, 170, 170, 140, 54, 'pale')] } },
   { name: 'Quầy thu ngân', note: 'Đồ bắt đầu chồng lên nhau', kinds: 7, items: 30, baskets: 2, width: 740, height: 880, bury: 0, pile: 0.22,
     room: { x0: 350, y0: 235, ...sand, ...oak, rug: '#9cc7c2', window: false, boxes: [box(0, 60, 120, 380, 105, 'dark'), box(270, 250, 260, 140, 80, 'wood')] } },
   { name: 'Kệ sách cũ', note: 'Cần tính trước vài bước', kinds: 9, items: 42, baskets: 2, width: 780, height: 920, bury: 0, pile: 0.25,

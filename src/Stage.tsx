@@ -5,15 +5,15 @@ import { freeItems, type Game, type Item } from './engine/game'
 import { Shape } from './Shape'
 
 type View = { x: number; y: number; k: number }
-export interface StageApi { focus(id: number): void; overview(): void; back(): void; rect(id: number): DOMRect | undefined }
+export interface StageApi { focus(id: number): void; overview(): void; back(): void; sees(id: number): boolean; rect(id: number): DOMRect | undefined }
 
 const Piece = memo(({ item, state }: { item: Item; state: string }) =>
   <g data-id={item.id} className={`piece ${state}`} transform={`translate(${item.x} ${item.y}) rotate(${item.rot})`}>
     <g className="body"><Shape kind={item.kind} variant={item.variant} /></g>
   </g>)
 
-/** Khoảng trống dưới cùng dành cho ba nút nổi, để không món nào bị che. */
-const DOCK = 72
+/** Phần tường trên cùng của phòng được phép nằm khuất sau ngăn kéo và khay. */
+const CUT = 20
 
 /** Chạm hụt sát mép vẫn tính vào món gần nhất, vì món mảnh như chìa khoá rất khó chạm trúng. */
 function near(target: Element, x: number, y: number) {
@@ -26,8 +26,10 @@ function near(target: Element, x: number, y: number) {
   return null
 }
 
-export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api, orders, room }: {
+export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api, orders, room, top }: {
   game: Game; glow: number | null; shake: number | null; blockers: number[]; orders: number; room: Room
+  /** chiều cao phần ngăn kéo và khay đang nổi trên phòng */
+  top: number
   onTap(id: number): void; onPeek(): void; onView(full: boolean): void; api: Ref<StageApi>
 }) {
   const el = useRef<SVGSVGElement>(null)
@@ -37,27 +39,28 @@ export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api,
   const before = useRef<View | null>(null)
   const { width: W, height: H, items } = game.board
 
+  /** mức phóng vừa đủ thấy trọn phòng */
+  const fit = (r: DOMRect) => Math.min(r.width / W, (r.height - top) / (H - CUT))
+
   const clamp = useCallback((v: View): View => {
     const r = el.current!.getBoundingClientRect()
-    const min = Math.min(r.width / W, (r.height - DOCK) / H)
-    const k = Math.min(1.8, Math.max(min, v.k))
+    const k = Math.min(1.8, Math.max(fit(r), v.k))
     const lim = (p: number, view: number, size: number) => size <= view ? (view - size) / 2 : Math.min(0, Math.max(view - size, p))
-    return { k, x: lim(v.x, r.width, W * k), y: lim(v.y, r.height, H * k + DOCK) }
-  }, [W, H])
+    return { k, x: lim(v.x, r.width, W * k), y: top - CUT * k + lim(v.y - top + CUT * k, r.height - top, (H - CUT) * k) }
+  }, [W, H, top])
 
   const about = useCallback((v: View, cx: number, cy: number, f: number): View => {
     const r = el.current!.getBoundingClientRect()
-    const k = Math.min(1.8, Math.max(Math.min(r.width / W, (r.height - DOCK) / H), v.k * f))
+    const k = Math.min(1.8, Math.max(fit(r), v.k * f))
     return clamp({ k, x: cx - ((cx - v.x) * k) / v.k, y: cy - ((cy - v.y) * k) / v.k })
   }, [clamp, W, H, items])
 
   const home = useCallback((full: boolean) => {
     const r = el.current!.getBoundingClientRect()
-    // phòng đủ nhỏ thì cho thấy trọn ngay từ đầu, chỉ phóng to khi đồ sẽ quá bé
-    const min = Math.min(r.width / W, (r.height - DOCK) / H)
-    const k = full || min >= (items.length <= 30 ? 0.36 : 0.5) ? min : 0.56
-    setView(clamp({ k, x: (r.width - W * k) / 2, y: r.height - DOCK - H * k }))
-  }, [clamp, W, H, items])
+    // đồ to, dễ nhìn trước đã: phòng cao vừa màn hình, rộng hơn thì kéo ngang
+    const k = full ? fit(r) : Math.max(fit(r), Math.min(0.8, Math.max(0.5, (r.height - top) / (H - CUT))))
+    setView(clamp({ k, x: (r.width - W * k) / 2, y: top - CUT * k }))
+  }, [clamp, W, H, top])
 
   useLayoutEffect(() => { before.current = null; setSmooth(false); home(false) }, [home, game.board])
   useEffect(() => {
@@ -78,18 +81,20 @@ export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api,
       before.current ??= view
       const r = el.current!.getBoundingClientRect(), it = items[id]
       setSmooth(true)
-      setView((v) => { const k = Math.max(v.k, 0.8); return clamp({ k, x: r.width / 2 - it.x * k, y: r.height / 2 - it.y * k }) })
+      setView((v) => { const k = Math.max(v.k, 0.8); return clamp({ k, x: r.width / 2 - it.x * k, y: (r.height + top) / 2 - it.y * k }) })
     },
     // nhặt xong món được gợi ý thì trả khung hình về chỗ người chơi đang xem
     back: () => { const v = before.current; before.current = null; if (v) { setSmooth(true); setView(clamp(v)) } },
     overview: () => { before.current = null; setSmooth(true); home(true) },
+    // món nằm khuất ngoài màn hình hoặc sau ngăn kéo thì mới cần đưa khung hình tới
+    sees: (id) => { const r = el.current!.getBoundingClientRect(), it = items[id], x = view.x + it.x * view.k, y = view.y + it.y * view.k; return x > 24 && x < r.width - 24 && y > top + 10 && y < r.height - 20 },
     rect: (id) => el.current?.querySelector(`[data-id="${id}"]`)?.getBoundingClientRect(),
-  }), [items, clamp, home, view])
+  }), [items, clamp, home, view, top])
 
   useEffect(() => {
     const r = el.current!.getBoundingClientRect()
-    onView(view.k <= Math.min(r.width / W, (r.height - DOCK) / H) * 1.05)
-  }, [view.k, W, H, onView])
+    onView(view.k <= fit(r) * 1.05)
+  }, [view.k, W, H, top, onView])
 
   // một ngón: chạm, kéo hoặc giữ để soi; hai ngón: phóng
   const hold = useRef(0)
@@ -148,7 +153,7 @@ export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api,
           <Piece key={it.id} item={it} state={(free.has(it.id) ? '' : 'under ') + (it.id === glow ? 'glow ' : '') + (it.id === shake ? 'shake ' : '') + (blockers.includes(it.id) ? 'over ' : '') + (it.id === peek?.id ? 'thin' : '')} />)}</g>
       </g>
     </svg>
-    {peek && lens && <div className="lens" style={{ left: peek.x, top: peek.y < 190 ? peek.y + 130 : peek.y - 130 }} aria-hidden="true">
+    {peek && lens && <div className="lens" style={{ left: peek.x, top: peek.y < top + 190 ? peek.y + 130 : peek.y - 130 }} aria-hidden="true">
       <svg viewBox={`${lens.wx - 80} ${lens.wy - 80} 160 160`}><rect x={lens.wx - 80} y={lens.wy - 80} width="160" height="160" fill={room.floor} /><use href="#mon-do" /></svg>
     </div>}
   </>)
