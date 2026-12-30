@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { canUndo, hint, stashTray, tap, TRAY_SIZE, undo, type Game } from './engine/game'
 import { createLevel, LEVELS } from './engine/levels'
 import { KINDS, type Kind } from './engine/kinds'
+import { Crate, CratePaints } from './Crate'
 import { Install } from './Install'
 import { Icon, Paints } from './Shape'
 import { play } from './sound'
@@ -84,7 +85,7 @@ export function App({ initial }: { initial: Save }) {
 
   // hướng dẫn: ba món đầu của màn 1 tự sáng lên
   const guide = level === 0 && game.taps < 3 ? hint(game) : null
-  const text = msg || (level === 0 && game.taps < 3 ? 'Chạm món đồ giống hình trên ngăn kéo' : level === 0 && game.taps < 5 ? 'Món chưa cần sẽ nằm chờ ở khay' : level === 1 && game.taps < 2 ? 'Kéo sang hai bên để xem hết phòng' : level === 1 && game.taps < 5 && !knowsPeek ? 'Giữ ngón tay trên một món để soi bên dưới' : '')
+  const text = msg || (level === 0 && game.taps < 3 ? 'Chạm món đồ giống hình trên ngăn kéo' : level === 0 && game.taps < 5 ? 'Món chưa cần sẽ nằm chờ ở khay' : level === 1 && game.taps < 2 ? 'Kéo để xem hết phòng, chụm hai ngón để thu nhỏ' : level === 1 && game.taps < 5 && !knowsPeek ? 'Giữ ngón tay trên một món để soi bên dưới' : '')
 
   const begin = (lv: number, seed: number) => { setS(fresh(lv, seed, s.mute, s.noHint)); setGlow(null); setBlocked(null); setMsg(''); setMenu(false); setStamp(null); setName(null); touched.current = Date.now() }
   // đang chơi dở mà đổi màn hoặc xáo lại thì hỏi lại một lần
@@ -128,22 +129,22 @@ export function App({ initial }: { initial: Save }) {
   const soon = game.active.length < 3 ? game.queue[0] : undefined
 
   return <main style={{ '--wall': LEVELS[level].room.wall } as CSSProperties} onPointerDownCapture={() => { touched.current = Date.now() }}>
-    <Paints />
+    <Paints /><CratePaints />
     <div className="hud" ref={hud}>
       <header>
-        <div className="where"><h1><small>Màn {level + 1}</small> {LEVELS[level].name}</h1><div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={game.done.length} aria-label="Số ngăn đã xong"><i style={{ width: `${(100 * game.done.length) / total}%` }} /></div></div>
-        {!full && game.status === 'playing' && <button className="round" aria-label="Xem toàn cảnh" onClick={() => stage.current?.overview()}><Glyph d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" /></button>}
+        <div className="where"><h1 aria-label={`Màn ${level + 1}: ${LEVELS[level].name}`}>Màn {level + 1}</h1><div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={game.done.length} aria-label="Số ngăn đã xong"><i style={{ width: `${(100 * game.done.length) / total}%` }} /></div></div>
         <button className="round" aria-label="Gợi ý" disabled={game.status !== 'playing'} onClick={() => showHint()}><Glyph d="M9 18h6M10 21.500h4M8 14.500a6.5 6.5 0 1 1 8 0c-.7.6-1 1.2-1 2H9c0-.8-.3-1.4-1-2" /></button>
         <button className="round" aria-label="Cài đặt" onClick={() => { setSure(null); setMenu(true) }}><Glyph d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5" /></button>
       </header>
 
       <section className="drawers" aria-label="Ngăn kéo đang cần đồ">
         {game.active.map((o, i) => <div key={i} className={`drawer ${o ? '' : 'empty'}`} ref={(e) => { slots.current[i] = e }}>
-          {o ? <div className="label" key={o.id}><Icon kind={o.kind} /><strong>{KINDS[o.kind].name}</strong><span className="count" key={o.got} aria-label={`${o.got} trên ${o.need}`}>{o.got}/{o.need}</span></div> : <em>Đã xong</em>}
-          {stamp?.slot === i && <div className="stamp" key={stamp.n}><Glyph d="M4 13l5 5L20 6" /><b>Đủ rồi!</b></div>}
+          <Crate icon={o && <div key={o.id} className="rise"><Icon kind={o.kind} /></div>} tab={o ? <span className="count" key={`${o.id}-${o.got}`} data-got={o.got || undefined} aria-label={`${o.got} trên ${o.need}`}>{o.got}/{o.need}</span> : null}>
+            <strong>{o ? KINDS[o.kind].name : 'Xong'}</strong></Crate>
+          {stamp?.slot === i && <div className="stamp" key={stamp.n}><Glyph d="M5 13l4.500 4.500L19 7" /></div>}
         </div>)}
-        {game.active.length < 3 && <div className="drawer shut" aria-label={soon ? `Sắp tới: ${KINDS[soon.kind].name}` : 'Không còn ngăn nào nữa'}>
-          <div className="label" key={soon?.id ?? 'het'}>{soon && <Icon kind={soon.kind} />}<strong>{soon ? 'Sắp tới' : 'Hết rồi'}</strong></div></div>}
+        {game.active.length < 3 && <div className="drawer soon" aria-label={soon ? `Sắp tới: ${KINDS[soon.kind].name}` : 'Không còn ngăn nào nữa'}>
+          <Crate icon={soon && <div key={soon.id} className="rise"><Icon kind={soon.kind} /></div>}><strong>{soon ? 'Sắp tới' : 'Hết rồi'}</strong></Crate></div>}
       </section>
 
       <div className={`tray ${left <= 1 && game.status === 'playing' ? 'low' : ''}`} ref={tray} aria-label={`Khay chờ, còn ${left} ô`}>
@@ -181,6 +182,7 @@ export function App({ initial }: { initial: Save }) {
         <button role="switch" aria-checked={!s.mute} onClick={() => setS({ ...s, mute: !s.mute })}>Âm thanh<i /></button>
         <button role="switch" aria-checked={!s.noHint} onClick={() => setS({ ...s, noHint: !s.noHint })}>Tự gợi ý khi để yên<i /></button>
         <button onClick={() => risky('xao', () => begin(level, s.seed + 1))}>{sure === 'xao' ? 'Bỏ ván này? Bấm lần nữa' : 'Xáo lại màn này'}</button>
+        {!full && game.status === 'playing' && <button onClick={() => { setMenu(false); stage.current?.overview() }}>Xem toàn cảnh căn phòng</button>}
         <Install />
       </div>
       <div className="row"><button onClick={() => setMenu(false)}>Chơi tiếp</button></div>

@@ -12,6 +12,8 @@ Game sắp xếp và tìm đồ ẩn, làm bằng React và TypeScript.
 - `src/engine/`: luật chơi thuần TypeScript, không phụ thuộc React. Coverage chỉ đo thư mục này.
 - `src/engine/levels.ts`: thông số từng màn và cách tạo màn từ seed.
 - `src/engine/room.ts`: phối cảnh song song của căn phòng và chỗ nào được đặt đồ. `src/RoomArt.tsx` vẽ tường, sàn, đồ gỗ, kệ.
+- `src/Crate.tsx`: ngăn tủ nổi phía trên.
 - `src/Shape.tsx`: hình 14 món đồ, bảng màu, bóng dáng dùng cho viền báo hiệu.
 - `src/Stage.tsx`: căn phòng, kéo và phóng to. Demo vẽ bằng SVG; bản thật nên thay file này bằng PixiJS.
+- `src/Crate.tsx`: ngăn tủ nổi phía trên.
 - `src/Shape.tsx`: hình 14 loại đồ.
