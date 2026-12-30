@@ -1,5 +1,7 @@
 # Tiệm đồ cũ của bà (demo)
 
+Chơi thử: https://long19031995.github.io/tiem-do-cu/
+
 Game sắp xếp và tìm đồ ẩn, làm bằng React và TypeScript.
 
     npm install
