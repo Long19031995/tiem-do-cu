@@ -3,11 +3,11 @@ import { canUndo, hint, stashTray, tap, TRAY_SIZE, undo, type Game, type Order }
 import { createLevel, LEVELS } from './engine/levels'
 import { KINDS, type Kind } from './engine/kinds'
 import { Install } from './Install'
-import { Icon } from './Shape'
+import { Icon, Paints } from './Shape'
 import { play } from './sound'
 import { Stage, type StageApi } from './Stage'
 
-const KEY = 'tiem-do-cu-demo-v3'
+const KEY = 'tiem-do-cu-demo-v4'
 interface Save { level: number; seed: number; game: Game; secs: number; mute: boolean }
 interface Hot { ready?(f: (d: { save?: Save }) => void): void; snapshot?(f: () => { save: Save }): void; data?: { save?: Save } }
 const hot = () => (window as unknown as { claude?: { hot?: Hot } }).claude?.hot
@@ -104,6 +104,7 @@ export function App({ initial }: { initial: Save }) {
   const label = (o: Order) => <><Icon kind={o.kind} /><div><strong>{KINDS[o.kind].name}</strong><span className="pips" aria-label={`${o.got} trên ${o.need}`}>{Array.from({ length: o.need }, (_, n) => <i key={n} className={n < o.got ? 'on' : ''} />)}</span></div></>
 
   return <main>
+    <Paints />
     <header>
       <button className="round" aria-label="Cài đặt" onClick={() => { setSure(null); setMenu(true) }}><Glyph d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5" /></button>
       <div className="where"><h1>{LEVELS[level].name}</h1><div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={game.done.length} aria-label="Số ngăn đã xong"><i style={{ width: `${(100 * game.done.length) / total}%` }} /></div></div>

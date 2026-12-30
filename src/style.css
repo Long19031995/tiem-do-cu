@@ -36,12 +36,13 @@ header{display:flex;align-items:center;gap:12px;padding:8px 12px;width:100%;max-
 .stage{display:block;width:100%;height:100%;touch-action:none;cursor:grab}.stage:active{cursor:grabbing}
 .cam{transform-origin:0 0}.smooth{transition:transform .45s ease}
 .piece{cursor:pointer}.thin{opacity:.14}
-.edge *{fill:var(--paper);stroke:var(--paper);stroke-width:9;stroke-linejoin:round;opacity:1}
-.edge [fill=none]{fill:none;stroke-width:16}
-.cast *{fill:#1d1012;stroke:#1d1012;stroke-width:9;stroke-linejoin:round;opacity:1}.cast [fill=none]{fill:none;stroke-width:16}.cast{opacity:.38}
-.edge *{transition:fill .25s,stroke .25s}.under .edge *{fill:#a08a72;stroke:#a08a72}.under .edge [fill=none]{fill:none}
-.glow .edge *{fill:#5ff2d2;stroke:#5ff2d2;stroke-width:22}.over .edge *{fill:var(--brass);stroke:var(--brass);stroke-width:20}
-.glow .edge [fill=none],.over .edge [fill=none]{fill:none;stroke-width:27}
+.tube{fill:none!important;stroke-linecap:round}
+.cast{opacity:.3}.cast path{fill:#4a2418}.cast .tube{stroke:#4a2418;stroke-width:calc(var(--w)*1px)}
+/* viền ngoài: kem mảnh để tách món nhặt được khỏi đống; xanh ngọc là gợi ý, cam là món đang đè; món bị kẹt thì mất viền */
+.edge{--c:#fffaf0;--e:8;transition:opacity .25s}.under .edge{opacity:0}.edge path{fill:var(--c);stroke:var(--c);stroke-linejoin:round;stroke-width:calc(var(--e)*1px)}.edge .tube{stroke-width:calc((var(--w) + var(--e))*1px)}
+.glow .edge{opacity:1;--c:#00b795;--e:20}.over .edge{opacity:1;--c:#ff6a1f;--e:18}
+/* món đang bị đè thì tối đi, dọn món bên trên xong là sáng lại */
+.shade{opacity:0;transition:opacity .25s;pointer-events:none}.shade path{fill:#3b2030;stroke:#3b2030;stroke-width:3px}.shade .tube{stroke-width:calc((var(--w) + 2)*1px)}.under .shade{opacity:.34}
 .glow .body{animation:beat 1s infinite alternate ease-in-out}.shake .body{animation:shake .4s}
 .shelved{animation:pop .35s .2s backwards}
 .lens{position:absolute;width:176px;height:176px;margin:-88px;border-radius:50%;overflow:hidden;border:7px solid var(--brass);box-shadow:0 6px 0 #0006;pointer-events:none;z-index:var(--z-lens)}.lens svg{display:block;width:100%;height:100%}

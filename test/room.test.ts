@@ -39,7 +39,7 @@ describe('phối cảnh phòng', () => {
       const onTop = items.filter((o) => l.room.boxes.some((b) => inside(faces(l.room, b).top, o.x, o.y + 24))).length
       expect(onTop).toBeGreaterThan(0)
       expect(onTop).toBeLessThan(items.length)
-      const upright = items.filter((o) => !['book', 'record', 'yarn', 'key'].includes(o.kind))
+      const upright = items.filter((o) => !['record', 'yarn', 'key'].includes(o.kind))
       expect(upright.every((o) => Math.abs(o.rot) <= 6 || Math.abs(o.rot) >= 68)).toBe(true)
     } })
   })

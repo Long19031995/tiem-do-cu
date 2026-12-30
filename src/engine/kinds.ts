@@ -2,9 +2,9 @@
 export const KINDS = {
   teapot: { name: 'Ấm trà', rx: 56, ry: 42 },
   clock: { name: 'Đồng hồ', rx: 44, ry: 50 },
-  radio: { name: 'Radio', rx: 58, ry: 42 },
-  camera: { name: 'Máy ảnh', rx: 52, ry: 38 },
-  book: { name: 'Sách', rx: 42, ry: 52 },
+  radio: { name: 'Radio', rx: 52, ry: 44 },
+  camera: { name: 'Máy ảnh', rx: 48, ry: 40 },
+  book: { name: 'Sách', rx: 54, ry: 40 },
   lamp: { name: 'Đèn dầu', rx: 32, ry: 58 },
   vase: { name: 'Bình hoa', rx: 36, ry: 54 },
   hat: { name: 'Mũ', rx: 58, ry: 36 },

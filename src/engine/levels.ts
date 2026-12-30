@@ -10,25 +10,25 @@ export interface Level { name: string; note: string; kinds: number; items: numbe
   room: Room }
 
 const box = (u: number, v: number, w: number, d: number, h: number, look: Box['look']): Box => ({ u, v, w, d, h, look })
-const teal = { wall: '#5d8f8a', wall2: '#4b7a77' }, sand = { wall: '#c9a779', wall2: '#b08e63' }, rose = { wall: '#b98479', wall2: '#a16f66' }
-const oak = { floor: '#6b4c40', line: '#5a3e34' }, stone = { floor: '#59565c', line: '#4a474d' }
+const teal = { wall: '#c3e3d8', wall2: '#a5cfc3' }, sand = { wall: '#fce6bb', wall2: '#f0d09b' }, rose = { wall: '#fad3c5', wall2: '#eeb8a9' }
+const oak = { floor: '#dfb083', line: '#c69365' }, stone = { floor: '#d8d0d6', line: '#beb4bd' }
 
 /** Độ xê dịch (px) khi xếp lớp đồ; 0 là đúng tuyệt đối theo phối cảnh. */
 export const JITTER = 60
 
 export const LEVELS: Level[] = [
   { name: 'Góc cửa sổ', note: 'Làm quen với ngăn kéo và khay', kinds: 5, items: 18, baskets: 2, width: 720, height: 840, bury: 0, pile: 0.3,
-    room: { x0: 330, y0: 235, ...teal, ...oak, rug: '#7d6f86', window: true, boxes: [box(0, 40, 110, 300, 95, 'wood'), box(250, 210, 230, 150, 62, 'pale')] } },
+    room: { x0: 330, y0: 235, ...teal, ...oak, rug: '#b9a8d3', window: true, boxes: [box(0, 40, 110, 300, 95, 'wood'), box(250, 210, 230, 150, 62, 'pale')] } },
   { name: 'Quầy thu ngân', note: 'Đồ bắt đầu chồng lên nhau', kinds: 7, items: 30, baskets: 2, width: 740, height: 880, bury: 0, pile: 0.22,
-    room: { x0: 350, y0: 235, ...sand, ...oak, rug: '#5f7a78', window: false, boxes: [box(0, 60, 120, 380, 105, 'dark'), box(270, 250, 260, 140, 80, 'wood')] } },
+    room: { x0: 350, y0: 235, ...sand, ...oak, rug: '#9cc7c2', window: false, boxes: [box(0, 60, 120, 380, 105, 'dark'), box(270, 250, 260, 140, 80, 'wood')] } },
   { name: 'Kệ sách cũ', note: 'Cần tính trước vài bước', kinds: 9, items: 42, baskets: 2, width: 780, height: 920, bury: 0, pile: 0.25,
-    room: { x0: 370, y0: 235, ...rose, ...oak, rug: '#6c7f86', window: true, boxes: [box(0, 40, 120, 180, 120, 'wood'), box(0, 260, 130, 200, 70, 'cloth'), box(290, 260, 220, 190, 60, 'dark')] } },
-  { name: 'Bàn trà', note: 'Mở ngăn thứ ba', kinds: 11, items: 56, baskets: 3, width: 860, height: 960, bury: 0, pile: 0.28,
-    room: { x0: 400, y0: 240, ...teal, ...stone, rug: '#8a6d62', window: true, boxes: [box(0, 60, 130, 330, 85, 'cloth'), box(290, 250, 300, 220, 70, 'wood')] } },
+    room: { x0: 370, y0: 235, ...rose, ...oak, rug: '#a5bfd6', window: true, boxes: [box(0, 40, 120, 180, 120, 'wood'), box(0, 260, 130, 200, 70, 'cloth'), box(290, 260, 220, 190, 60, 'dark')] } },
+  { name: 'Bàn trà', note: 'Mở ngăn thứ ba', kinds: 11, items: 56, baskets: 3, width: 860, height: 960, bury: 0, pile: 0.38,
+    room: { x0: 400, y0: 240, ...teal, ...stone, rug: '#e8baa4', window: true, boxes: [box(0, 60, 130, 330, 85, 'cloth'), box(290, 250, 300, 220, 70, 'wood')] } },
   { name: 'Gác xép', note: 'Đồ bị vùi nhiều hơn', kinds: 12, items: 70, baskets: 3, width: 940, height: 990, bury: 0, pile: 0.3,
-    room: { x0: 430, y0: 240, ...sand, ...oak, rug: '#6d6680', window: true, boxes: [box(0, 40, 130, 190, 130, 'dark'), box(0, 270, 130, 230, 80, 'wood'), box(300, 200, 180, 160, 85, 'pale'), box(330, 480, 220, 150, 60, 'cloth')] } },
+    room: { x0: 430, y0: 240, ...sand, ...oak, rug: '#bcb0da', window: true, boxes: [box(0, 40, 130, 190, 130, 'dark'), box(0, 270, 130, 230, 80, 'wood'), box(300, 200, 180, 160, 85, 'pale'), box(330, 480, 220, 150, 60, 'cloth')] } },
   { name: 'Kho sau nhà', note: 'Căn phòng chật nhất', kinds: 14, items: 84, baskets: 3, width: 1000, height: 1060, bury: 0, pile: 0.2,
-    room: { x0: 460, y0: 240, ...rose, ...stone, rug: '#5d6f6a', window: false, boxes: [box(0, 50, 130, 420, 110, 'wood'), box(300, 180, 230, 180, 90, 'dark'), box(290, 470, 260, 170, 65, 'pale')] } },
+    room: { x0: 460, y0: 240, ...rose, ...stone, rug: '#a9cbb8', window: false, boxes: [box(0, 50, 130, 420, 110, 'wood'), box(300, 180, 230, 180, 90, 'dark'), box(290, 470, 260, 170, 65, 'pale')] } },
 ]
 
 export function rng(seed: number) {
@@ -68,7 +68,7 @@ const REST = 24
 /** phần đồ bày trên mặt tủ, bàn; bán kính một đống */
 const ON_TOP = 0.2, PILE_R = 165
 /** đồ dẹt nằm góc nào cũng được; đồ còn lại đứng thẳng, thi thoảng có món đổ nghiêng */
-const FLAT: Kind[] = ['book', 'record', 'yarn', 'key']
+const FLAT: Kind[] = ['record', 'yarn', 'key']
 const TIPPY: Kind[] = ['lamp', 'vase', 'doll', 'bell']
 
 const gap = (p: Spot, all: Spot[]) => all.reduce((m, i) => Math.min(m, Math.hypot(i.x - p.x, (i.y - p.y) * 1.2)), 1e9)
