@@ -11,6 +11,17 @@ const Piece = memo(({ item, state }: { item: Item; state: string }) =>
     <g className="body"><Shape kind={item.kind} variant={item.variant} /></g>
   </g>)
 
+/** Chạm hụt sát mép vẫn tính vào món gần nhất, vì món mảnh như chìa khoá rất khó chạm trúng. */
+function near(target: Element, x: number, y: number) {
+  const direct = target.closest('[data-id]')
+  if (direct) return direct
+  for (const r of [8, 16]) for (let a = 0; a < 8; a++) {
+    const el = document.elementFromPoint(x + r * Math.cos((a * Math.PI) / 4), y + r * Math.sin((a * Math.PI) / 4))?.closest('[data-id]')
+    if (el) return el
+  }
+  return null
+}
+
 export function Stage({ game, glow, shake, blockers, onTap, api, orders }: {
   game: Game; glow: number | null; shake: number | null; blockers: number[]; orders: number
   onTap(id: number): void; api: Ref<StageApi>
@@ -25,7 +36,8 @@ export function Stage({ game, glow, shake, blockers, onTap, api, orders }: {
     const min = Math.min(r.width / W, r.height / H)
     const k = Math.min(1.8, Math.max(min, v.k))
     const lim = (p: number, view: number, size: number) => size <= view ? (view - size) / 2 : Math.min(0, Math.max(view - size, p))
-    return { k, x: lim(v.x, r.width, W * k), y: lim(v.y, r.height, H * k) }
+    // chừa thêm mép dưới để món ở góc không bị nút phóng to che
+    return { k, x: lim(v.x, r.width, W * k), y: lim(v.y, r.height, H * k + (H * k > r.height ? 64 : 0)) }
   }, [W, H])
 
   const about = useCallback((v: View, cx: number, cy: number, f: number): View => {
@@ -36,7 +48,7 @@ export function Stage({ game, glow, shake, blockers, onTap, api, orders }: {
 
   const home = useCallback((full: boolean) => {
     const r = el.current!.getBoundingClientRect()
-    const k = Math.max(Math.min(r.width / W, r.height / H), full ? 0 : 0.48)
+    const k = Math.max(Math.min(r.width / W, r.height / H), full ? 0 : 0.56)
     setView(clamp({ k, x: (r.width - W * k) / 2, y: r.height - H * k }))
   }, [clamp, W, H])
 
@@ -71,7 +83,7 @@ export function Stage({ game, glow, shake, blockers, onTap, api, orders }: {
   const down = (e: React.PointerEvent) => {
     el.current!.setPointerCapture(e.pointerId)
     pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    const hit = (e.target as Element).closest('[data-id]')
+    const hit = near(e.target as Element, e.clientX, e.clientY)
     press.current = pts.current.size > 1 ? { id: null, moved: 99 } : { id: hit ? Number(hit.getAttribute('data-id')) : null, moved: 0 }
     setSmooth(false)
   }
