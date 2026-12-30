@@ -20,15 +20,15 @@ button:focus-visible{outline:3px solid var(--brass);outline-offset:3px}
 header{position:relative;display:flex;align-items:center;gap:8px;padding:8px 12px 0;width:100%;max-width:560px;margin-inline:auto}
 .where{flex:0 1 auto;margin-right:auto;background:#3b2a24c9;border-radius:12px;padding:5px 12px 7px;overflow:hidden}h1{font-size:17px;font-weight:800;line-height:1.15;margin:0 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}h1 small{font-size:14px;font-weight:600;opacity:.85;margin-right:2px}
 .bar{height:7px;border-radius:4px;background:#0005;overflow:hidden}.bar i{display:block;height:100%;border-radius:4px;background:var(--brass);transition:width .4s}
-.round{position:relative;width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;flex:none;border-radius:50%;background:linear-gradient(#fff6e0,#f0d5a2);color:#6b3d20;border:2.5px solid #6b3d20;box-shadow:0 3px 0 #6b3d2099}.round .glyph{width:23px;height:23px}.round:disabled{opacity:.5}
+.round{position:relative;width:48px;height:48px;min-height:48px;padding:0;display:grid;place-items:center;flex:none;border-radius:50%;background:linear-gradient(#fff6e0,#f0d5a2);color:#6b3d20;border:2.5px solid #6b3d20;box-shadow:0 3px 0 #6b3d2099}.round .glyph{width:23px;height:23px}.round:disabled{opacity:.5}
 
 .drawers{display:flex;gap:17px;justify-content:center;padding:14px 16px 0;width:100%;max-width:440px;margin-inline:auto}
 /* thùng gỗ mở miệng: mép trên rộng hơn thân, đồ rơi vào khe tối */
 .drawer{position:relative;flex:1 1 0;max-width:124px;height:98px;padding:13px 6px 0;border:3px solid #6b3d20;border-radius:7px 7px 15px 15px;background:repeating-linear-gradient(#0000 0 25px,#7a441f38 25px 27px),linear-gradient(90deg,#f0bd80,#d9974f 60%,#c07c3a);box-shadow:0 5px 0 #6b3d2055}
 .drawer::before{content:"";position:absolute;top:-7px;left:-7px;right:-7px;height:15px;border:3px solid #6b3d20;border-radius:7px;background:linear-gradient(#3c2114 0 45%,#f3c78d 45%);z-index:1}
 .label{position:relative;height:68px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:linear-gradient(#fffaf0,#f8e8c8);border:2px solid #a8713f;border-radius:7px;color:var(--ink);padding:0 2px 13px;animation:slide .3s backwards}.drawer:has(.stamp) .label{animation-delay:.7s}
-.label svg{width:42px;height:42px;margin-bottom:-3px;flex:none}.label strong{font-size:15.500px;line-height:1.05;font-weight:800;white-space:nowrap;letter-spacing:-.01em}
-.count{position:absolute;bottom:-11px;left:50%;translate:-50% 0;background:#7a4422;color:#fff;border:2px solid #fff3da;border-radius:10px;font-size:15px;font-weight:800;line-height:1;padding:3px 9px 2px;white-space:nowrap}.count:not([aria-label^="0"]){animation:bump .3s}
+.label svg{width:42px;height:42px;margin-bottom:-3px;flex:none}.label strong{font-size:16px;line-height:1.05;font-weight:800;white-space:nowrap;letter-spacing:-.01em}
+.count{position:absolute;bottom:-11px;left:50%;translate:-50% 0;background:#7a4422;color:#fff;border:2px solid #fff3da;border-radius:10px;font-size:16px;font-weight:800;line-height:1;padding:3px 9px 2px;white-space:nowrap}.count:not([aria-label^="0"]){animation:bump .3s}
 .drawer em{position:absolute;inset:14px 0 0;display:grid;place-items:center;font-style:normal;color:#5a3118;font-weight:800;font-size:16px}
 .drawer.empty{filter:saturate(.75)}
 /* ngăn kế tiếp: đóng nắp, thấp hơn, chỉ hé cho biết món gì */
@@ -80,7 +80,7 @@ header{position:relative;display:flex;align-items:center;gap:8px;padding:8px 12p
 
 /* máy thấp: thu ngăn kéo để nhường chỗ cho căn phòng */
 @media(max-height:700px) and (orientation:portrait){
-header{padding-top:5px}.where{padding:3px 10px 5px}.drawers{padding-top:12px}.drawer{height:86px;padding-top:11px}.label{height:59px;padding-bottom:13px}.label svg{width:32px;height:32px}.label strong{font-size:14.500px}.shut{height:68px}.shut .label{height:44px}.shut .label svg{width:25px;height:25px}
+header{padding-top:5px}.round{width:44px;height:44px;min-height:44px}.where{padding:3px 10px 5px}.drawers{padding-top:12px}.drawer{height:86px;padding-top:11px}.label{height:59px;padding-bottom:13px}.label svg{width:32px;height:32px}.label strong{font-size:14.500px}.shut{height:68px}.shut .label{height:44px}.shut .label svg{width:25px;height:25px}
 .tray{margin-top:12px;padding:3px 6px}.cell{width:38px;height:38px;flex-basis:38px}.toast{font-size:16px;padding:4px 13px}}
 @media(max-width:359px){.drawers{gap:15px;padding-inline:14px}.label strong{font-size:13.500px}}
 /* xoay ngang: ngăn kéo và khay bên trái, căn phòng bên phải */
