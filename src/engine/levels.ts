@@ -11,6 +11,9 @@ const box = (u: number, v: number, w: number, d: number, h: number, look: Box['l
 const teal = { wall: '#5d8f8a', wall2: '#4b7a77' }, sand = { wall: '#c9a779', wall2: '#b08e63' }, rose = { wall: '#b98479', wall2: '#a16f66' }
 const oak = { floor: '#6b4c40', line: '#5a3e34' }, stone = { floor: '#59565c', line: '#4a474d' }
 
+/** Độ xê dịch (px) khi xếp lớp đồ; 0 là đúng tuyệt đối theo phối cảnh. */
+export const JITTER = 60
+
 export const LEVELS: Level[] = [
   { name: 'Góc cửa sổ', note: 'Làm quen với ngăn kéo và khay', kinds: 5, items: 18, baskets: 2, width: 720, height: 840, bury: 0,
     room: { x0: 330, y0: 235, ...teal, ...oak, rug: '#7d6f86', window: true, boxes: [box(0, 40, 110, 300, 95, 'wood'), box(250, 210, 230, 150, 62, 'pale')] } },
@@ -22,7 +25,7 @@ export const LEVELS: Level[] = [
     room: { x0: 400, y0: 240, ...teal, ...stone, rug: '#8a6d62', window: true, boxes: [box(0, 60, 130, 330, 85, 'cloth'), box(290, 250, 300, 220, 70, 'wood')] } },
   { name: 'Gác xép', note: 'Đồ bị vùi nhiều hơn', kinds: 12, items: 70, baskets: 3, width: 940, height: 990, bury: 0.13,
     room: { x0: 430, y0: 240, ...sand, ...oak, rug: '#6d6680', window: true, boxes: [box(0, 40, 130, 190, 130, 'dark'), box(0, 270, 130, 230, 80, 'wood'), box(300, 200, 180, 160, 85, 'pale'), box(330, 480, 220, 150, 60, 'cloth')] } },
-  { name: 'Kho sau nhà', note: 'Căn phòng chật nhất', kinds: 14, items: 84, baskets: 3, width: 1000, height: 1030, bury: 0.08,
+  { name: 'Kho sau nhà', note: 'Căn phòng chật nhất', kinds: 14, items: 84, baskets: 3, width: 1000, height: 1030, bury: 0,
     room: { x0: 460, y0: 240, ...rose, ...stone, rug: '#5d6f6a', window: false, boxes: [box(0, 50, 130, 420, 110, 'wood'), box(300, 180, 230, 180, 90, 'dark'), box(290, 470, 260, 170, 65, 'pale')] } },
 ]
 
@@ -73,8 +76,13 @@ function makeBoard(level: Level, kinds: Kind[], rand: () => number): Board {
     }
     items.push({ id: items.length, kind, variant: Math.floor(rand() * 3), ...spot, rot: Math.round(rand() * 44 - 22) })
   }
+  // lớp trên dưới theo phối cảnh: món ở gần người xem nằm trên; xê dịch một chút để đống đồ vẫn lộn xộn
+  const depth = new Map(items.map((i) => [i, i.y + (rand() - 0.5) * JITTER]))
+  items.sort((a, b) => depth.get(a)! - depth.get(b)!).forEach((i, n) => { i.id = n })
   return { items, width: level.width, height: level.height }
 }
+
+/** Độ xê dịch (px) khi xếp lớp; 0 là đúng tuyệt đối theo phối cảnh. */
 
 /** Xếp thứ tự giỏ bằng cách dọn thử căn phòng, ưu tiên loại đang lộ ra. */
 function makeOrders(board: Board, level: Level, rand: () => number): Order[] {

@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import type { Room } from './engine/room'
 import { Shelf, RoomArt } from './RoomArt'
-import type { Game, Item } from './engine/game'
+import { freeItems, type Game, type Item } from './engine/game'
 import { Shape } from './Shape'
 
 type View = { x: number; y: number; k: number }
@@ -137,6 +137,7 @@ export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api,
   }
 
   const gone = new Set(game.gone)
+  const free = new Set(freeItems(game.board, gone))
   const lens = peek && { wx: (peek.x - view.x) / view.k, wy: (peek.y - view.y) / view.k }
   return (<>
     <svg ref={el} className="stage" role="group" aria-label="Căn phòng đang bừa" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
@@ -144,7 +145,7 @@ export function Stage({ game, glow, shake, blockers, onTap, onPeek, onView, api,
         <RoomArt room={room} width={W} />
         <Shelf room={room} width={W} done={game.done} total={orders} />
         <g id="mon-do">{items.map((it) => gone.has(it.id) ? null :
-          <Piece key={it.id} item={it} state={(it.id === glow ? 'glow ' : '') + (it.id === shake ? 'shake ' : '') + (blockers.includes(it.id) ? 'over ' : '') + (it.id === peek?.id ? 'thin' : '')} />)}</g>
+          <Piece key={it.id} item={it} state={(free.has(it.id) ? '' : 'under ') + (it.id === glow ? 'glow ' : '') + (it.id === shake ? 'shake ' : '') + (blockers.includes(it.id) ? 'over ' : '') + (it.id === peek?.id ? 'thin' : '')} />)}</g>
       </g>
     </svg>
     {peek && lens && <div className="lens" style={{ left: peek.x, top: peek.y < 190 ? peek.y + 130 : peek.y - 130 }} aria-hidden="true">
