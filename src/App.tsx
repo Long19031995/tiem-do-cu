@@ -58,8 +58,8 @@ export function App() {
         <h1 className="logo"><img src={pic('logo')} alt="Mèo Dọn Nhà" /></h1>
         {deals(meta).filter((id) => id === 'start' || id === 'pig').slice(0, 1).map((id) => <button key={id} className="side left low deal" onClick={() => setCart(id)}><img src={pic(heroOf(id))} alt="" />{id === 'pig' ? 'Heo đầy' : 'Khởi hành'}<Badge meta={meta} id={id} /></button>)}
         {!meta.premium && <button className={`side left vip ${onSale(meta, 'start') || onSale(meta, 'pig') ? '' : 'low'}`} onClick={() => setCart('pass')}><img src={pic('hero-ve')} alt="" />Vé vàng</button>}
-        <button className="side right low" onClick={() => setTab('deco')}><img src={pic('ic-phong')} alt="" />Phòng {placed(meta)}/{HOME.length}{next2 && meta.coins >= next2.price && <em>!</em>}</button>
-        <button className="side right mini" onClick={() => setMeta((m) => ({ ...m, seen: m.seen.filter((x) => x !== 'story') }))}><img src={SPRITES.books} alt="" />Chuyện kể</button>
+        <button className="side right low" onClick={() => setTab('deco')}><img src={SPRITES.tulip} alt="" />Phòng {placed(meta)}/{HOME.length}{next2 && meta.coins >= next2.price && <em>!</em>}</button>
+        <button className="side right mini" onClick={() => setMeta((m) => ({ ...m, seen: m.seen.filter((x) => x !== 'story') }))}><img src={pic('h-sach')} alt="" />Chuyện kể</button>
         {meta.streak > 1 && <div className="flame"><Flame />Chuỗi thắng {meta.streak}</div>}
         <button className={`go ${LEVELS[now].hard ? 'hard' : ''}`} onClick={() => enter(now)}><small>{WORLDS[LEVELS[now].world].name}{LEVELS[now].hard ? ' · Màn khó' : ''}</small><b>{loadRun()?.level === now ? 'Chơi tiếp' : `Màn ${now + 1}`}</b><span>{LEVELS[now].name}</span></button>
       </div>}

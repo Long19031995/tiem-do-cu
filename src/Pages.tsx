@@ -52,7 +52,7 @@ export function MapPage({ meta, onPlay }: { meta: Meta; onPlay(level: number): v
   return <Page title="Mười vùng đất" tone="p-map">{WORLDS.map((w, i) => {
     const open = unlocked(meta, i * 5), got = LEVELS.slice(i * 5, i * 5 + 5).reduce((s, _, n) => s + (meta.stars[i * 5 + n] ?? 0), 0)
     return <article key={w.name} className={`land ${open ? '' : 'shut'}`}>
-      <img src={THUMBS(LEVELS[i * 5].room.art)} alt="" /><h3>{i + 1}. {w.name}<span><img src={pic('sao')} alt="" />{got}/15</span></h3>
+      <img src={THUMBS(LEVELS[i * 5].room.art)} alt="" /><h3><i>{i + 1}. {w.name}</i><span><img src={pic('sao')} alt="" />{got}/15</span></h3>
       <div className="stops">{w.levels.map((l, n) => {
         const lv = i * 5 + n, can = unlocked(meta, lv), stars = meta.stars[lv] ?? 0
         return <button key={l.name} ref={lv === now ? here : undefined} className={`stop ${lv === now ? 'now' : ''} ${n === 4 ? 'boss' : ''}`} disabled={!can} aria-label={`Màn ${lv + 1}: ${l.name}${can ? `, ${stars} sao` : ', chưa mở'}`} onClick={() => onPlay(lv)}>
