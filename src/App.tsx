@@ -105,7 +105,7 @@ export function App() {
         : sub === 'ticket' ? <TicketPage meta={meta} onPay={() => { setSub(null); pay('pass') }} />
         : sub === 'shop' ? <ShopPage meta={meta} set={setMeta} onGot={gift} onBuy={want} />
         : <LandPage meta={meta} land={sub} onPlay={(l) => { setSub(null); enter(l) }} />}</div>}
-    {hello && <Hello place={WORLDS[world].name} lines={WORLDS[world].hello} onDone={() => saw(`w${world}`)} />}
+    {hello && <Hello place={WORLDS[world].name} lines={WORLDS[world].hello} hat={meta.hat} onDone={() => saw(`w${world}`)} />}
     {set && <Panel tone="la" frame="so" band="vang" title="Cài đặt" onClose={() => setSet(false)} crown={<img className="cat tea" src={pic('meo-tra')} alt="" />}>
       <Switches meta={meta} setMeta={setMeta} /><button className="pill la big" onClick={() => setSet(false)}>Xong</button><div className="two"><Install /></div>
       <button className="text" onClick={() => { if (!sure) { setSure(true); return } localStorage.removeItem(RUN); setMeta(() => refresh(start(), today())); setSet(false); setSure(false); setTab('home') }}>{sure ? 'Xoá hết và chơi lại từ màn 1?' : 'Chơi lại từ đầu'}</button></Panel>}

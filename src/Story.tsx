@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { pic, SPRITES, THUMBS } from './art'
 import { Face, Sign } from './bits'
+import { Miu } from './Miu'
 import type { Kind } from './engine/kinds'
 
 const Thing = ({ k, x, y, s, r = 0, d = 0 }: { k: Kind; x: number; y: number; s: number; r?: number; d?: number }) => <img src={SPRITES[k]} alt="" style={{ left: `${x}%`, top: `${y}%`, width: `${s}%`, rotate: `${r}deg`, animationDelay: `${-d}s` }} />
@@ -25,10 +26,10 @@ export function Story({ onDone, again }: { onDone(): void; /** xem lại từ m�
 }
 
 /** Lời dẫn khi đặt chân tới một vùng mới. */
-export function Hello({ place, lines, onDone }: { place: string; lines: [who: 'miu' | 'ba', line: string][]; onDone(): void }) {
+export function Hello({ place, lines, hat, onDone }: { place: string; hat: string; lines: [who: 'miu' | 'ba', line: string][]; onDone(): void }) {
   const [n, setN] = useState(0), [who, line] = lines[n], next = () => (n < lines.length - 1 ? setN(n + 1) : onDone())
   return <div className="talk" role="dialog" aria-modal="true" aria-label={place} onClick={next}>
-    <img className={who} key={`h${n}`} src={pic(who === 'miu' ? 'meo-chao' : place === 'Thành phố trên mây' ? 'ba-chao' : 'ba-thu')} alt="" />
+    {who === 'miu' ? <svg className="who miu" key={`h${n}`} viewBox="0 -330 776 1114" aria-hidden="true"><Miu hat={hat} id="noi" /></svg> : <img className="who ba" key={`h${n}`} src={pic(place === 'Thành phố trên mây' ? 'ba-chao' : 'ba-thu')} alt="" />}
     <button className="bubble" key={n} autoFocus><b>{who === 'miu' ? 'Miu' : place === 'Thành phố trên mây' ? 'Bà' : 'Thư của bà'}</b>{line}<small>Chạm để tiếp</small></button>
   </div>
 }

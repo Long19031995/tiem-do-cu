@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { pic, ROOMS, SPRITES, THUMBS } from './art'
 import { Bagful, Coin, Face, Fill, Icon, Sign } from './bits'
 import { Badge, Cta, deals, dong, Offer } from './Offer'
+import { Miu } from './Miu'
 import { KINDS } from './engine/kinds'
 import { LEVELS } from './engine/levels'
 import { opened } from './engine/unlock'
@@ -22,7 +23,7 @@ export const MiuRoom = ({ meta, show, cat = true }: { meta: Meta; show?: number;
   {HOME.map((c, i) => { const n = meta.home[i], k = n ? KINDS[c.picks[n - 1]] : null
     return k ? <g key={i} className="decor"><ellipse cx={c.x} cy={c.y - 5} rx={k.w * 0.46} ry={k.w * 0.15} fill="#6b3a2a" opacity=".26" /><image href={SPRITES[c.picks[n - 1]]} x={c.x - k.w * 0.6} y={c.y - k.h * 1.2} width={k.w * 1.2} height={k.h * 1.2} /></g>
       : show === i ? <g key={i} className="spot"><ellipse cx={c.x} cy={c.y - 6} rx="46" ry="24" /></g> : null })}
-  {cat && <g className="decor"><ellipse cx="392" cy="1090" rx="96" ry="26" fill="#6b3a2a" opacity=".26" /><image href={pic('meo-chao')} x="272" y="858" width="236" height="238" />{meta.hat && <image href={SPRITES[meta.hat as 'hat']} x="322" y="800" width="132" height="98" preserveAspectRatio="xMidYMax meet" />}</g>}
+  {cat && <g className="decor"><ellipse cx="392" cy="1090" rx="96" ry="26" fill="#6b3a2a" opacity=".26" /><g transform="translate(272 858) scale(.304)"><Miu hat={meta.hat} id={show === undefined && cat ? 'miu' : 'miu2'} /></g></g>}
 </svg>
 
 export function HomePage({ meta, set, onGot, onPoor }: { meta: Meta; set: Set; onGot(b: Bag): void; onPoor(): void }) {
