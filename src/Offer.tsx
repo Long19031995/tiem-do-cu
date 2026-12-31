@@ -1,6 +1,7 @@
 import { pic } from './art'
 import { Bagful } from './bits'
 import { lockedGifts, onSale, PACKS, PASS_BAG, saving, TIERS, worth, type Meta } from './engine/meta'
+import { opened } from './engine/unlock'
 
 export const dong = (n: number) => `${n.toLocaleString('vi-VN')}đ`
 /** nút trả tiền thật luôn màu xanh lá đậm; vé vàng màu vàng; đổi bằng xu màu xanh dương. Nhìn màu là biết tiêu gì. */
@@ -10,7 +11,7 @@ export const Badge = ({ meta, id }: { meta: Meta; id: string }) => { const n = s
 /** Ba mức: xin (vé vàng) > tiec (gói ưu đãi) > nhe (tiện ích). Hàng thường không dùng thẻ này. */
 const LOOK: Record<string, { look: 'xin' | 'tiec' | 'nhe'; hero: string; note: string }> = {
   pass: { look: 'xin', hero: 'hero-ve', note: `${TIERS.length} phần quà vàng` },
-  start: { look: 'tiec', hero: 'hero-chao', note: 'Chỉ mua được một lần' },
+  start: { look: 'tiec', hero: 'hero-chao', note: 'Chỉ bán một lần' },
   save: { look: 'tiec', hero: 'hero-cuu', note: 'Đủ cho 3 lần kẹt khay' },
   noads: { look: 'nhe', hero: 'hero-tv', note: 'Nhận thưởng luôn, khỏi xem' },
   pig: { look: 'tiec', hero: 'hero-heo', note: 'Xu bạn đã dành dụm' },
@@ -28,4 +29,4 @@ export function Offer({ id, meta, onBuy }: { id: string; meta: Meta; onBuy(id: s
   </button>
 }
 /** gói đang mở bán, quan trọng xếp trước */
-export const deals = (meta: Meta) => ['start', 'pig', 'pass', 'save', 'noads'].filter((id) => onSale(meta, id))
+export const deals = (meta: Meta) => !opened(meta, 'shop') ? [] : ['start', 'pig', 'pass', 'save', 'noads'].filter((id) => onSale(meta, id) && ((id !== 'pig' && id !== 'pass') || opened(meta, id)))

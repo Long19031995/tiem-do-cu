@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { pic, ROOMS, SPRITES, THUMBS } from './art'
 import { Bagful, Coin, Face, Fill, Icon, Sign } from './bits'
-import { Badge, Cta, deals, Offer } from './Offer'
+import { Badge, Cta, deals, dong, Offer } from './Offer'
 import { KINDS } from './engine/kinds'
 import { LEVELS } from './engine/levels'
+import { opened } from './engine/unlock'
 import { WORLDS } from './engine/worlds'
-import { claimTask, claimTier, current, decorate, GIFTS, giftReady, HATS, HOME, HOME_GIFTS, bestCoins, onSale, PACKS, PIG, placed, SWAPS, takeGift, wear, swap, taskReady, TASKS, TASK_XP, tier, tierReady, TIERS, TIER_XP, unlocked, type Bag, type Meta } from './engine/meta'
+import { claimTask, claimTier, current, decorate, GIFTS, giftReady, HATS, HOME, HOME_GIFTS, bestCoins, lockedGifts, onSale, PACKS, PASS_BAG, PIG, placed, worth, SWAPS, takeGift, wear, swap, taskReady, TASKS, TASK_XP, tier, tierReady, TIERS, TIER_XP, unlocked, type Bag, type Meta } from './engine/meta'
 
 type Set = (f: (m: Meta) => Meta) => void
 /** mỗi trang một cảnh đầu trang và một màu nền riêng */
-const LOOK = { 'p-shop': ['do', 'canh-tiem'], 'p-pass': ['vang', 'canh-mua'], 'p-task': ['bien', 'canh-viec'], 'p-map': ['bien', ''] } as const
+const LOOK = { 'p-shop': ['do', 'canh-tiem'], 'p-pass': ['vang', 'canh-mua'], 'p-task': ['bien', 'canh-viec'], 'p-map': ['bien', ''], 'p-gift': ['vang', ''], 'p-land': ['bien', ''], 'p-ve': ['vang', ''] } as const
 const Page = ({ title, tone, onScroll, children }: { title: string; tone: keyof typeof LOOK; onScroll?(top: number): void; children: ReactNode }) => { const [band, view] = LOOK[tone]
   return <section className={`page ${tone}`} aria-label={title} onScroll={onScroll && ((e) => onScroll(e.currentTarget.scrollTop))}>
     {view && <img className="canh" src={pic(view)} alt="" />}
@@ -41,29 +42,52 @@ export function HomePage({ meta, set, onGot, onPoor }: { meta: Meta; set: Set; o
   </section>
 }
 
-/** Bảy ô quà; hôm nay chưa nhận thì ô kế tiếp sáng lên. */
-export const Gifts = ({ meta, set, onGot }: { meta: Meta; set: Set; onGot(b: Bag): void }) => { const now = meta.gifts % 7, ready = giftReady(meta)
-  return <article className="week"><h3><img src={pic('ic-qua')} alt="" />Quà mỗi ngày<small>Bỏ lỡ hôm nào cũng không mất lượt</small></h3><div>{GIFTS.map((b, i) => { const took = i < now || (!ready && meta.gifts > 0 && now === 0)
-    return <button key={i} className={took ? 'took' : i === now && ready ? 'ok' : ''} disabled={!(i === now && ready)} aria-label={`Quà thứ ${i + 1}${took ? ', đã nhận' : ''}`} onClick={() => { set(takeGift); onGot(b) }}><small>{i + 1}</small><Bagful bag={b} small /></button> })}</div></article> }
-
-export function MapPage({ meta, onPlay }: { meta: Meta; onPlay(level: number): void }) {
-  const here = useRef<HTMLButtonElement>(null), now = current(meta)
-  useEffect(() => { here.current?.scrollIntoView({ block: 'center' }) }, [])
-  return <Page title="Mười vùng đất" tone="p-map">{WORLDS.map((w, i) => {
-    const open = unlocked(meta, i * 5), got = LEVELS.slice(i * 5, i * 5 + 5).reduce((s, _, n) => s + (meta.stars[i * 5 + n] ?? 0), 0)
-    return <article key={w.name} className={`land ${open ? '' : 'shut'}`}>
-      <img src={THUMBS(LEVELS[i * 5].room.art)} alt="" /><h3><i>{i + 1}. {w.name}</i><span><img src={pic('sao')} alt="" />{got}/15</span></h3>
-      <div className="stops">{w.levels.map((l, n) => {
-        const lv = i * 5 + n, can = unlocked(meta, lv), stars = meta.stars[lv] ?? 0
-        return <button key={l.name} ref={lv === now ? here : undefined} className={`stop ${lv === now ? 'now' : ''} ${n === 4 ? 'boss' : ''}`} disabled={!can} aria-label={`Màn ${lv + 1}: ${l.name}${can ? `, ${stars} sao` : ', chưa mở'}`} onClick={() => onPlay(lv)}>
-          <b>{can ? lv + 1 : <Face n="khoa" />}</b>{stars > 0 && <span className="stars">{[1, 2, 3].map((k) => <img key={k} src={pic(k <= stars ? 'sao' : 'sao-mo')} alt="" />)}</span>}</button>
-      })}</div>
-    </article>
-  })}</Page>
+/** Bảy tờ lịch; hôm nay chưa nhận thì tờ kế tiếp sáng lên. Ngày 7 cũng là lịch, chỉ to hơn và bằng vàng. */
+export function GiftPage({ meta, set, onGot }: { meta: Meta; set: Set; onGot(b: Bag): void }) {
+  const now = meta.gifts % 7, ready = giftReady(meta), take = () => { set(takeGift); onGot(GIFTS[now]) }
+  return <Page title="Quà mỗi ngày" tone="p-gift">
+    <div className="greet"><i className="rays" /><img src={pic('meo-vui')} alt="" /><p>{ready ? 'Hôm nay có quà cho bạn này!' : 'Mai lại ghé nhé, Miu để dành quà cho.'}</p></div>
+    <div className="week">{GIFTS.map((b, i) => { const took = i < now || (!ready && meta.gifts > 0 && now === 0), ok = i === now && ready
+      return <button key={i} className={took ? 'took' : ok ? 'ok' : ''} disabled={!ok} aria-label={`Quà ngày ${i + 1}${took ? ', đã nhận' : ''}`} onClick={take}><small>Ngày {i + 1}</small><span className="loot"><Bagful bag={b} /></span>{took && <Face n="dung" />}</button> })}</div>
+    <button className={`pill ${ready ? 'la big' : 'xam'}`} disabled={!ready} onClick={take}>{ready ? <><Sign n="qua" />Nhận quà ngày {now + 1}</> : 'Đã nhận hôm nay'}</button>
+    <p className="note">Bỏ lỡ hôm nào cũng không mất lượt.</p>
+  </Page>
 }
 
+const starsOf = (meta: Meta, land: number) => LEVELS.slice(land * 5, land * 5 + 5).reduce((s, _, n) => s + (meta.stars[land * 5 + n] ?? 0), 0)
+const Stars = ({ n }: { n: number }) => <span className="stars">{[1, 2, 3].map((k) => <img key={k} src={pic(k <= n ? 'sao' : 'sao-mo')} alt="" />)}</span>
+/** Danh sách vùng đất. Chạm một vùng thì mở màn riêng của vùng đó. */
+export function MapPage({ meta, onOpen }: { meta: Meta; onOpen(land: number): void }) {
+  const here = useRef<HTMLButtonElement>(null), now = Math.floor(current(meta) / 5)
+  useEffect(() => { here.current?.scrollIntoView({ block: 'center' }) }, [])
+  return <Page title="Mười vùng đất" tone="p-map">{WORLDS.map((w, i) => { const open = unlocked(meta, i * 5), won = LEVELS.slice(i * 5, i * 5 + 5).filter((_, n) => meta.stars[i * 5 + n]).length
+    return <button key={w.name} ref={i === now ? here : undefined} className={`land ${open ? '' : 'shut'} ${i === now ? 'now' : ''}`} onClick={() => onOpen(i)}>
+      <img src={THUMBS(LEVELS[i * 5].room.art)} alt="" /><h3><i>{i + 1}. {w.name}</i><span><img src={pic('sao')} alt="" />{starsOf(meta, i)}/15</span></h3>
+      {open ? <div className="bar wide"><Fill p={won * 20} /><span>{won}/5 màn</span></div> : <img className="lock" src={pic('o-khoa')} alt="Chưa mở" />}
+    </button> })}</Page>
+}
+/** Màn riêng của một vùng: năm hòn đá xếp thành đường trên chính cảnh của vùng đó. */
+export function LandPage({ meta, land, onPlay }: { meta: Meta; land: number; onPlay(level: number): void }) {
+  const w = WORLDS[land], now = current(meta)
+  return <Page title={w.name} tone="p-land"><img className="ground" src={ROOMS(LEVELS[land * 5].room.art)} alt="" />
+    <div className="total"><img src={pic('sao')} alt="" />{starsOf(meta, land)}/15</div>
+    <div className="path">{w.levels.map((l, n) => { const lv = land * 5 + n, can = unlocked(meta, lv), stars = meta.stars[lv] ?? 0
+      return <button key={l.name} className={`step ${lv === now ? 'now' : ''} ${n === 4 ? 'boss' : ''}`} disabled={!can} onClick={() => onPlay(lv)}>
+        <span className="stop"><b>{can ? lv + 1 : <Face n="khoa" />}</b></span><span className="sign"><b>{l.name}</b>{stars > 0 ? <Stars n={stars} /> : <small>{can ? (n === 4 ? 'Màn khó, chơi thôi!' : 'Chơi thôi!') : n === 4 ? 'Màn khó' : 'Chưa mở'}</small>}</span></button> })}</div>
+  </Page>
+}
+
+/** Màn riêng của vé vàng: cho xem hết trong vé có gì rồi mới mời mua. */
+export const TicketPage = ({ meta, onPay }: { meta: Meta; onPay(): void }) => { const wait = lockedGifts(meta), held = worth(wait) > 0
+  return <Page title="Vé vàng" tone="p-ve">
+    <div className="greet"><i className="rays" /><img src={pic('hero-ve')} alt="" /><Badge meta={meta} id="pass" /></div>
+    {held && <div className="card"><h3>Đang chờ bạn mở ngay</h3><span className="loot"><Bagful bag={wait} /></span></div>}
+    <div className="card"><h3>Trọn mùa có {TIERS.length} phần quà vàng</h3><span className="loot"><Bagful bag={PASS_BAG} /></span></div>
+    <div className="card prize"><img src={pic('hero-lon')} alt="" /><div><h3>Bậc {TIERS.length}</h3><span className="loot"><Bagful bag={TIERS[TIERS.length - 1].paid} /></span></div></div>
+    <button className="pill vang big" onClick={onPay}>{dong(PACKS.pass.price)}</button><p className="note">Bản thử: không trừ tiền thật.</p>
+  </Page> }
+
 export const TaskPage = ({ meta, set, onGot }: { meta: Meta; set: Set; onGot(b: Bag): void }) => <Page title="Việc hôm nay" tone="p-task">
-  <Gifts meta={meta} set={set} onGot={onGot} />
   {meta.tasks.map((t) => { const d = TASKS[t.id]; return <article key={t.id} className={`task ${t.claimed ? 'done' : taskReady(t) ? 'ready' : ''}`}>
     <h3>{d.text}</h3><div className="bar wide"><Fill p={(100 * t.have) / d.need} /><span>{t.have}/{d.need}</span></div>
     <Bagful bag={d.bag} xp={TASK_XP} small />
@@ -93,6 +117,6 @@ export const ShopPage = ({ meta, set, onGot, onBuy }: { meta: Meta; set: Set; on
       <img src={pic(`ic-xu${id[1]}`)} alt="" /><b>{PACKS[id].bag.coins!.toLocaleString('vi-VN')}{id === best && <small>Lợi nhất</small>}</b><Badge meta={meta} id={id} /><Cta id={id} /></button>)}
     <h3 className="sub">Đổi xu lấy đồ giúp sức</h3>
     <div className="goods">{SWAPS.map((w, n) => <button key={n} disabled={meta.coins < w.coins} aria-label={`Đổi ${w.coins} xu`} onClick={() => { set((m) => swap(m, n) ?? m); onGot(w.bag) }}><span className="loot"><Bagful bag={w.bag} /></span><i className="tag"><Coin n={w.coins} /></i></button>)}</div>
-    {!onSale(meta, 'pig') && <article className="row pig"><img src={pic('ic-heo')} alt="" /><div><b>Heo đất</b><div className="bar wide"><Fill p={(100 * meta.pig) / PIG.min} /><span>{meta.pig}/{PIG.min}</span></div></div><small>Thắng màn là heo thêm xu</small></article>}
+    {opened(meta, 'pig') && !onSale(meta, 'pig') && <article className="row pig"><img src={pic('ic-heo')} alt="" /><div><b>Heo đất</b><div className="bar wide"><Fill p={(100 * meta.pig) / PIG.min} /><span>{meta.pig}/{PIG.min}</span></div></div><small>Thắng màn là heo thêm xu</small></article>}
     <p className="note">Bản thử: bấm mua sẽ nhận đồ ngay, không trừ tiền thật.</p>
   </Page> }

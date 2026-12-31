@@ -5,6 +5,7 @@ import { KINDS, type Kind } from './engine/kinds'
 import { pic, THUMBS } from './art'
 import { Bagful, Coin, Face, Fill, Flame, Icon, Sign, Switches } from './bits'
 import { adLeft, chestPrice, pity, keepStreak, lose, onSale, PRICE, reward, use, type Meta } from './engine/meta'
+import { opened } from './engine/unlock'
 import { Offer } from './Offer'
 import { Panel } from './Panel'
 import { calm, cheer, flow, GULP, HOORAY, JOLT, mount, party, PRESENT, puff, ring, setMotion, motionOf, shout, sparkle, trail, wobble, type Ribbon } from './fx'
@@ -306,8 +307,8 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
       <header>
         <h1 aria-label={`Màn ${level + 1}: ${where}`}>{level + 1}</h1>
         <div className="bar" ref={bar} role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={game.done.length} aria-label="Số thùng đã xong"><Fill p={(100 * shown.done) / total} /><span>{shown.done}/{total}</span></div>
-        <button className="round hint" aria-label="Gợi ý" disabled={game.status !== 'playing'} onClick={askHint}><Face n="den" /><em>{meta.hints || <Coin n={PRICE.hint} />}</em></button>
-        <button className="round mag" aria-label="Nam châm" disabled={game.status !== 'playing'} onClick={pull}><Face n="hut" /><em>{meta.magnets || <Coin n={PRICE.magnet} />}</em></button>
+        {opened(meta, 'hint') && <button className="round hint" aria-label="Gợi ý" disabled={game.status !== 'playing'} onClick={askHint}><Face n="den" /><em>{meta.hints || <Coin n={PRICE.hint} />}</em></button>}
+        {opened(meta, 'magnet') && <button className="round mag" aria-label="Nam châm" disabled={game.status !== 'playing'} onClick={pull}><Face n="hut" /><em>{meta.magnets || <Coin n={PRICE.magnet} />}</em></button>}
         <button className="round" aria-label="Tạm nghỉ và cài đặt" onClick={() => { setSure(null); setMenu(true) }}><Face n="nghi" /></button>
       </header>
 
@@ -360,6 +361,7 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
       {(() => { const rich = chests || meta.coins >= chestPrice(game.rescues), chest = <button key="r" className={`pill ${rich ? 'la big' : 'bien'} rescue`} onClick={openChest}><img src={pic('ruong')} alt="" /><span>Mở rương cứu<small>Cất 5 món, hút 3 món</small></span>{chests ? <em>còn {meta.chests}</em> : <Coin n={chestPrice(game.rescues)} />}</button>
         const pack = <Offer key="g" id={onSale(meta, 'start') ? 'start' : 'save'} meta={meta} onBuy={onBuy} />
         // còn xu hay rương thì mời dùng trước; hết sạch thì gói cứu lên đầu
+        if (!opened(meta, 'shop')) return chest
         return rich ? [chest, pack] : [pack, chest] })()}
       {((!s.ad && adLeft(meta) > 0) || canUndo(game)) && <div className="two">{!s.ad && adLeft(meta) > 0 && <button className="pill bien" onClick={() => onAd(() => { setS((v) => ({ ...v, ad: true })); setMeta((m) => ({ ...m, ads: m.ads + 1 })); rescue() })}><Sign n="phim" />Xem ({adLeft(meta)})</button>}{canUndo(game) && <button className="pill moc" onClick={giveBack}><Sign n="lui" />Hoàn tác</button>}</div>}
     </Panel>}

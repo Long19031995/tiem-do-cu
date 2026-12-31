@@ -5,7 +5,7 @@ import { motionOf } from './fx'
 
 /** Những mẩu giao diện dùng ở nhiều màn hình. */
 /** nút tròn và biểu tượng, hình ở src/art/nut-*.webp */
-export const Face = ({ n }: { n: 'cai' | 'nghi' | 'dong' | 'dung' | 'den' | 'hut' | 'lui' | 'khoa' }) => <img className="face" src={pic(`nut-${n}`)} alt="" draggable={false} />
+export const Face = ({ n }: { n: 'cai' | 'nghi' | 'dong' | 'dung' | 'den' | 'hut' | 'lui' | 'khoa' | 've' }) => <img className="face" src={pic(`nut-${n}`)} alt="" draggable={false} />
 /** hình nhỏ ở đầu nút, nói nút làm gì trước khi kịp đọc chữ */
 export const Sign = ({ n }: { n: 'choi' | 'nha' | 'lai' | 'phim' | 'lui' | 'tron' | 'qua' | 'may' }) => <img className="bt" src={pic(`bt-${n}`)} alt="" />
 export const Flame = () => <img src={pic('lua')} alt="" />
@@ -27,7 +27,7 @@ export function Switches({ meta, setMeta }: { meta: Meta; setMeta(f: (m: Meta) =
   const full = motionOf(meta.calm) === 'full'
   return <div className="switches">
     <button role="switch" aria-checked={!meta.mute} onClick={() => setMeta((m) => ({ ...m, mute: !m.mute }))}><img src={SPRITES.radio} alt="" />Âm thanh<i /></button>
-    <button role="switch" aria-checked={!meta.noHint} onClick={() => setMeta((m) => ({ ...m, noHint: !m.noHint }))}><Face n="den" />Tự gợi ý khi để yên<i /></button>
+    <button role="switch" aria-checked={!meta.noHint} onClick={() => setMeta((m) => ({ ...m, noHint: !m.noHint }))}><Face n="den" />Tự gợi ý<i /></button>
     <button role="switch" aria-checked={full} onClick={() => setMeta((m) => ({ ...m, calm: full }))}><img src={pic('sao')} alt="" />Hiệu ứng<i /></button>
   </div>
 }
