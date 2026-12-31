@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { pic, SPRITES, THUMBS } from './art'
 import { Face, Sign } from './bits'
 import { Miu } from './Miu'
 import type { Kind } from './engine/kinds'
+import { play } from './sound'
 
 const Thing = ({ k, x, y, s, r = 0, d = 0 }: { k: Kind; x: number; y: number; s: number; r?: number; d?: number }) => <img src={SPRITES[k]} alt="" style={{ left: `${x}%`, top: `${y}%`, width: `${s}%`, rotate: `${r}deg`, animationDelay: `${-d}s` }} />
 const PAGES: { look: string; art: ReactNode; text: string }[] = [
@@ -15,6 +16,7 @@ const PAGES: { look: string; art: ReactNode; text: string }[] = [
 /** Truyện mở đầu, bốn trang, chạm để lật. */
 export function Story({ onDone, again }: { onDone(): void; /** xem lại từ màn chính thì có nút quay lại */ again?: boolean }) {
   const [n, setN] = useState(0), p = PAGES[n], next = () => (n < PAGES.length - 1 ? setN(n + 1) : onDone())
+  useEffect(() => { if (n) play('page'); if (p.look === 'storm') play('wind', { wait: 150 }) }, [n])
   return <div className="story" role="dialog" aria-modal="true" aria-label="Câu chuyện của Miu" onClick={next}>
     {again && <button className="round back-to" aria-label="Quay lại" onClick={(e) => { e.stopPropagation(); onDone() }}><Face n="ve" /></button>}
     <div className={`frame ${p.look}`} key={n}>{p.art}</div>
@@ -28,6 +30,8 @@ export function Story({ onDone, again }: { onDone(): void; /** xem lại từ m�
 /** Lời dẫn khi đặt chân tới một vùng mới. */
 export function Hello({ place, lines, hat, onDone }: { place: string; hat: string; lines: [who: 'miu' | 'ba', line: string][]; onDone(): void }) {
   const [n, setN] = useState(0), [who, line] = lines[n], next = () => (n < lines.length - 1 ? setN(n + 1) : onDone())
+  // giọng Miu cao, giọng bà trầm hơn
+  useEffect(() => play('talk', { step: who === 'miu' ? 3 : 0, wait: 200 }), [n])
   return <div className="talk" role="dialog" aria-modal="true" aria-label={place} onClick={next}>
     {who === 'miu' ? <svg className="who miu" key={`h${n}`} viewBox="0 -120 776 904" aria-hidden="true"><Miu hat={hat} /></svg> : <img className="who ba" key={`h${n}`} src={pic(place === 'Thành phố trên mây' ? 'ba-chao' : 'ba-thu')} alt="" />}
     <button className="bubble" key={n} autoFocus><b>{who === 'miu' ? 'Miu' : place === 'Thành phố trên mây' ? 'Bà' : 'Thư của bà'}</b>{line}<small>Chạm để tiếp</small></button>

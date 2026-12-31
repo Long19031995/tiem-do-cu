@@ -12,7 +12,8 @@ import { Badge, deals, dong, heroOf } from './Offer'
 import { House } from './Miu'
 import { Panel, useNext } from './Panel'
 import { fresh, Play, RUN, type Run } from './Play'
-import { play } from './sound'
+import { musicOn, LOBBY, songOf } from './engine/music'
+import { play, setAudio, setMusic } from './sound'
 import { Hello, Story } from './Story'
 
 const META = 'meo-don-nha'
@@ -44,19 +45,21 @@ export function App() {
   const setMeta = useCallback((f: (m: Meta) => Meta) => setMetaRaw(f), [])
   useEffect(() => { try { localStorage.setItem(META, JSON.stringify(meta)) } catch { /* không lưu được thì vẫn chơi bình thường */ } }, [meta])
   useLayoutEffect(() => setMotion(motionOf(meta.calm)), [meta.calm])
+  useLayoutEffect(() => setAudio(!meta.mute, musicOn(meta)), [meta.mute, meta.noMusic])
+  useEffect(() => setMusic(run ? songOf(LEVELS[run.level].world, LEVELS[run.level].dark) : LOBBY), [run?.level])
   useEffect(() => { const f = () => { if (!document.hidden) setMeta((m) => refresh(m, today())) }; document.addEventListener('visibilitychange', f); const t = setInterval(f, 60000); return () => { document.removeEventListener('visibilitychange', f); clearInterval(t) } }, [])
   useEffect(() => { if (!ad) return; const t = setTimeout(() => { if (ad.left > 1) setAd({ ...ad, left: ad.left - 1 }); else { setAd(null); ad.then() } }, 1000); return () => clearTimeout(t) }, [ad])
 
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 2200); return () => clearTimeout(t) }, [toast])
   // nút nảy khi nhả tay chứ không phải lúc vừa chạm, nên vuốt ngang qua nút thì nút đứng yên
   useEffect(() => {
-    const f = (e: MouseEvent) => { const b = (e.target as Element).closest?.('button'); if (b && !calm()) b.animate([{ scale: 1 }, { scale: 0.9, offset: 0.3 }, { scale: 1.07, offset: 0.65 }, { scale: 1 }], { duration: 280, easing: 'ease-out' }) }
+    const f = (e: MouseEvent) => { const b = (e.target as Element).closest?.('button'); if (!b) return; play(/^(Quay lại|Đóng)/.test(b.getAttribute('aria-label') ?? '') ? 'back' : 'tap'); if (!calm()) b.animate([{ scale: 1 }, { scale: 0.9, offset: 0.3 }, { scale: 1.07, offset: 0.65 }, { scale: 1 }], { duration: 280, easing: 'ease-out' }) }
     document.addEventListener('click', f, true); return () => document.removeEventListener('click', f, true)
   }, [])
 
-  const say = (text: string) => setToast((t) => ({ text, n: (t?.n ?? 0) + 1 }))
+  const say = (text: string) => { play('blocked'); setToast((t) => ({ text, n: (t?.n ?? 0) + 1 })) }
   const saw = (id: string) => setMeta((m) => (m.seen.includes(id) ? m : { ...m, seen: [...m.seen, id] }))
-  const gift = (b: Bag) => { setGot(b); if (!meta.mute) play('done'); setTimeout(() => sparkle(innerWidth / 2, innerHeight / 2, 16, 14, 0.4), 120) }
+  const gift = (b: Bag, bought = false) => { setGot(b); play(bought ? 'buy' : 'gift'); if (b.coins) play('coins', { wait: 350 }); setTimeout(() => sparkle(innerWidth / 2, innerHeight / 2, 16, 14, 0.4), 120) }
   const now = current(meta), saved = useRef<Run | null>(null)
   const enter = (level: number) => { const old = loadRun(); saved.current = old?.level === level ? old : fresh(level, 1); setRun(saved.current) }
   const home = () => { setRun(null); setTab('home'); setSub(null) }
@@ -64,7 +67,7 @@ export function App() {
     enter(from + 1) }
   const world = run ? LEVELS[run.level].world : LEVELS[now].world, hello = run && !meta.seen.includes(`w${world}`)
   const watch = (then: () => void) => (meta.noAds ? then() : setAd({ left: 3, then }))
-  const pay = (id: string) => { const bag = inside(meta, id); setCart(null); setMeta((m) => buy(m, id)); gift(bag); if (PACKS[id].premium) party() }
+  const pay = (id: string) => { const bag = inside(meta, id); setCart(null); setMeta((m) => buy(m, id)); gift(bag, true); if (PACKS[id].premium) party() }
   const red = waiting(meta), next2 = HOME.find((_, i) => !meta.home[i])
   const can = (f: Feature) => opened(meta, f), told = !!meta.seen.includes('story')
   const fresh2 = told && !hello && !got && !cart ? news(meta, !!run) : undefined, shown = fresh2 && (run || !sub) ? fresh2 : undefined

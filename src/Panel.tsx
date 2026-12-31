@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { pic, ROOMS } from './art'
 import { Face } from './bits'
 import { calm } from './fx'
+import { play } from './sound'
 
 let open = 0
 /** Popup này thay chỗ một popup đang mở thì nền tối giữ nguyên, khỏi nháy sáng rồi tối lại. */
@@ -22,6 +23,8 @@ export function Panel({ tone, frame, band, title, crown, rays, wait = 0, onClose
   onClose?(): void; children: ReactNode
 }) {
   const next = useNext(), [out, setOut] = useState(false)
+  // popup mở khoá có tiếng mừng riêng; popup kẹt khay thì Play lo
+  useEffect(() => { if (frame === 'hoa') play('unlock'); else if (frame !== 'may') play('popup') }, [])
   const shut = () => { if (out) return; setOut(true); setTimeout(() => { setOut(false); onClose!() }, calm() ? 0 : 160) }
   return <div className={`veil ${tone} ${next} ${out ? 'out' : ''}`} style={{ '--wait': `${wait}ms` } as CSSProperties} onClick={(e) => { if (onClose && e.target === e.currentTarget) shut() }}>
     {rays && <i className="rays" aria-hidden="true" />}

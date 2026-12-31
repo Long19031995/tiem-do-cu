@@ -1,6 +1,7 @@
 import { pic, SPRITES } from './art'
 import type { Kind } from './engine/kinds'
 import type { Bag, Meta } from './engine/meta'
+import { musicOn } from './engine/music'
 import { motionOf } from './fx'
 
 /** Những mẩu giao diện dùng ở nhiều màn hình. */
@@ -26,7 +27,9 @@ export const Bagful = ({ bag, xp, small }: { bag: Bag; xp?: number; small?: bool
 export function Switches({ meta, setMeta }: { meta: Meta; setMeta(f: (m: Meta) => Meta): void }) {
   const full = motionOf(meta.calm) === 'full'
   return <div className="switches">
-    <button role="switch" aria-checked={!meta.mute} onClick={() => setMeta((m) => ({ ...m, mute: !m.mute }))}><img src={SPRITES.radio} alt="" />Âm thanh<i /></button>
+    <button role="switch" aria-checked={musicOn(meta)} onClick={() => setMeta((m) => ({ ...m, noMusic: musicOn(m) }))}><img src={SPRITES.radio} alt="" />Nhạc<i /></button>
+    {/* ghi luôn noMusic để tắt tiếng động không kéo theo nhạc */}
+    <button role="switch" aria-checked={!meta.mute} onClick={() => setMeta((m) => ({ ...m, noMusic: !musicOn(m), mute: !m.mute }))}><img src={SPRITES.phones} alt="" />Tiếng động<i /></button>
     <button role="switch" aria-checked={!meta.noHint} onClick={() => setMeta((m) => ({ ...m, noHint: !m.noHint }))}><Face n="den" />Tự gợi ý<i /></button>
     <button role="switch" aria-checked={full} onClick={() => setMeta((m) => ({ ...m, calm: full }))}><img src={pic('sao')} alt="" />Hiệu ứng<i /></button>
   </div>

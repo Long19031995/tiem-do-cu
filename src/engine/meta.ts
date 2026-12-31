@@ -23,7 +23,7 @@ export interface Meta {
   gifts: number; giftDay: string
   /** thua liên tiếp ở một màn */
   fails: { level: number; n: number }
-  mute: boolean; noHint: boolean; calm?: boolean
+  mute: boolean; noMusic?: boolean; noHint: boolean; calm?: boolean
 }
 export const LAST = 50
 export const PRICE = { hint: 60, magnet: 120, streak: 150 }

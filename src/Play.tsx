@@ -11,7 +11,8 @@ import { End, Panel } from './Panel'
 import { calm, cheer, flow, GULP, HOORAY, JOLT, mount, party, PRESENT, puff, ring, setMotion, motionOf, shout, sparkle, trail, wobble, type Ribbon } from './fx'
 import { Hand, type Gesture } from './Hand'
 import { after as later, start, stop, time, type System } from './loop'
-import { play } from './sound'
+import { thud } from './engine/music'
+import { duck, play } from './sound'
 import { Stage, type StageApi } from './Stage'
 
 export interface Run { level: number; seed: number; game: Game; secs: number; ad?: boolean }
@@ -106,7 +107,6 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
   }
   const total = game.done.length + game.queue.length + game.active.filter(Boolean).length
   const left = TRAY_SIZE - game.tray.length
-  const sound = (n: Parameters<typeof play>[0]) => { if (!meta.mute) play(n) }
 
   const live = useRef({ ...s, meta }); live.current = { ...s, meta }
   useLayoutEffect(() => setMotion(motionOf(meta.calm)), [meta.calm])
@@ -120,13 +120,15 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
 
   useEffect(() => {
     if (game.status === 'playing') return
+    if (game.status === 'won') { duck(4800); play('win', { wait: 1650 }); play('popper', { wait: 1700 }); [0, 1, 2].slice(0, prize?.stars ?? 3).forEach((i) => play('star', { step: i * 2, wait: 3150 + i * 300 })) } // khớp lúc từng sao đáp xuống, xem .crown trong style.css
+    else { duck(2600); play('stuck', { wait: FLIGHT + 250 }) }
     const o = setTimeout(() => { if (game.status === 'won') stage.current?.overview() }, 1900)
     const t = setTimeout(() => (game.status === 'won' ? party() : wobble(tray.current, JOLT, 500)), game.status === 'won' ? 1700 : FLIGHT + 250)
     const u = setTimeout(() => { if (game.status === 'won') party() }, 3300) // pháo giấy lần nữa khi ba sao vừa đủ
     return () => { clearTimeout(t); clearTimeout(o); clearTimeout(u) }
   }, [game.status])
   // đợi đồ rơi xong và camera vào chỗ rồi bàn tay mới hiện
-  useEffect(() => { setReady(false); setTitle(true); const t = setTimeout(() => setReady(true), 2000), u = setTimeout(() => setTitle(false), 1900); return () => { clearTimeout(t); clearTimeout(u) } }, [game.board])
+  useEffect(() => { setReady(false); setTitle(true); play('start', { wait: 250 }); const t = setTimeout(() => setReady(true), 2000), u = setTimeout(() => setTitle(false), 1900); return () => { clearTimeout(t); clearTimeout(u) } }, [game.board])
 
   useEffect(() => { if (name) { const t = setTimeout(() => setName(null), 1700); return () => clearTimeout(t) } }, [name])
 
@@ -159,20 +161,19 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
   const act = (g: Game) => { setS((v) => ({ ...v, game: g })); setGlow(null); setMsg('') }
 
   const onTap = useCallback((id: number, force = false) => {
-    const { game: g, meta: { mute } } = live.current, total = g.done.length + g.queue.length + g.active.filter(Boolean).length
+    const { game: g } = live.current, total = g.done.length + g.queue.length + g.active.filter(Boolean).length
     const from = stage.current?.rect(id)
     const { game: next, result } = tap(g, id, force)
-    const snd = (n: Parameters<typeof play>[0], step = 0) => { if (!mute) play(n, step) }
     if (result.type === 'ignored') return
-    if (result.type === 'blocked') { snd('blocked'); setBlocked({ id, by: result.by, n: count.current++ }); setMsg('Món này đang bị đè, dọn món viền cam trước'); for (const b of result.by) { const p = stage.current!.spot(b); ring(p.x, p.y, 34, '#ff8a3d') } return }
-    if (result.type === 'full') { snd('blocked'); setBlocked({ id, by: [], n: count.current++ }); setMsg('Khay đầy, tìm món cho ngăn kéo'); wobble(tray.current, JOLT, 420); return }
+    if (result.type === 'blocked') { play('blocked'); setBlocked({ id, by: result.by, n: count.current++ }); setMsg('Món này đang bị đè, dọn món viền cam trước'); for (const b of result.by) { const p = stage.current!.spot(b); ring(p.x, p.y, 34, '#ff8a3d') } return }
+    if (result.type === 'full') { play('blocked'); setBlocked({ id, by: [], n: count.current++ }); setMsg('Khay đầy, tìm món cho ngăn kéo'); wobble(tray.current, JOLT, 420); return }
     const it = g.board.items[id], p = stageplay.current, now = time()
     const launch = (o: Omit<Fly, 'key' | 'ms' | 'variant'> & { ms?: number; variant?: number }) => setFly((f) => [...f, { variant: 0, ms: FLIGHT, ...o, key: count.current++ }])
     if (from) { const c = mid(from); puff(c.x, from.bottom - from.height * 0.12, from.width); stage.current?.nudge(id) }
-    navigator.vibrate?.(8)
+    navigator.vibrate?.(8); play('pick'); play('whoosh', { wait: 110 })
     if (result.type === 'tray') {
       p.combo = 0
-      snd(next.status === 'stuck' ? 'stuck' : 'tray')
+      play('tray', { wait: calm() ? 0 : FLIGHT }); if (next.status === 'playing' && next.tray.length === TRAY_SIZE - 1) play('low', { wait: FLIGHT + 160 })
       const cell = tray.current?.children[Math.min(TRAY_SIZE - 1, cells.current.length)]?.getBoundingClientRect()
       if (from && cell) launch({ kind: it.kind, variant: it.variant, from, to: cell, end: cell.width, land: (x, y) => { wobble(tray.current, [{ transform: 'none' }, { transform: 'translateY(6px) scale(1.02,.94)', offset: 0.3 }, { transform: 'translateY(-3px)', offset: 0.62 }, { transform: 'none' }], 300); puff(x, y + 16, 34) } })
       setName({ id, n: count.current++ })
@@ -182,16 +183,16 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
       const combo = p.combo, slotBox = (i: number) => slots.current[i]?.getBoundingClientRect()
       const mouth = (i: number) => { const b = slotBox(i); return b && square(b.x + b.width / 2, b.y + b.height * 0.52, 40) }
       /** một món chạm miệng ngăn: ngăn nhún, số nhảy, sao bắn */
-      const arrive = (slot: number, order: number) => {
+      const arrive = (slot: number, order: number, kind: Kind, step: number) => {
+        play(thud(kind)); play('note', { step })
         p.landed.set(order, (p.landed.get(order) ?? 0) + 1)
         setShown((v) => ({ ...v, active: v.active.map((o) => (o?.id === order ? { ...o, got: Math.min(o.need, o.got + 1) } : o)) }))
         const m = mouth(slot); wobble(slots.current[slot], GULP, 440)
         if (m) sparkle(m.x + 20, m.y + 12, 9, 11, 0.24)
       }
-      snd('order', combo - 1)
       const to = mouth(result.slot)
       if (from && to) launch({ kind: it.kind, variant: it.variant, from, to, end: 40 })
-      after(FLIGHT, () => { arrive(result.slot, result.order); if (combo >= 3 && to) shout(to.x + 58, to.y + 8, `x${combo}`, Math.min(40, 26 + combo * 2)) })
+      after(FLIGHT, () => { arrive(result.slot, result.order, it.kind, combo - 1); if (combo >= 3 && to) shout(to.x + 58, to.y + 8, `x${combo}`, Math.min(40, 26 + combo * 2)) })
       // các bước tiếp theo nối đuôi nhau theo từng ngăn
       const clock = p.clock.map((c) => Math.max(0, c - now)); clock[result.slot] = Math.max(clock[result.slot], FLIGHT)
       let shelf = g.done.length
@@ -203,16 +204,16 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
             const m = mouth(e.slot)
             setStamp({ slot: e.slot, n: count.current++ }); wobble(slots.current[e.slot], HOORAY, 620); stage.current?.punch(); navigator.vibrate?.([12, 40, 18])
             if (m) cheer(m.x + 20, m.y + 14)
-            snd(next.status === 'won' ? 'win' : 'done')
+            play('done', { wait: 90 })
           })
           after(at + 640, () => {
             const m = mouth(e.slot), r = bar.current?.getBoundingClientRect(), put = () => setShown((v) => (v.done > n ? v : { ...v, done: n + 1 }))
-            if (m && r) { launch({ kind: e.order.kind, from: m, to: square(r.x + (r.width * (n + 1)) / total, r.y + r.height / 2, 30), end: 20, land: (x, y) => { put(); ring(x, y, 30); sparkle(x, y, 7, 9); wobble(bar.current, [{ transform: 'none' }, { transform: 'scale(1.07,1.3)', offset: 0.3 }, { transform: 'none' }], 320) } }); after(FLIGHT + 60, put) } else put()
+            if (m && r) { launch({ kind: e.order.kind, from: m, to: square(r.x + (r.width * (n + 1)) / total, r.y + r.height / 2, 30), end: 20, land: (x, y) => { put(); play('shelf'); ring(x, y, 30); sparkle(x, y, 7, 9); wobble(bar.current, [{ transform: 'none' }, { transform: 'scale(1.07,1.3)', offset: 0.3 }, { transform: 'none' }], 320) } }); after(FLIGHT + 60, put) } else put()
           })
           clock[e.slot] = at + 700
         } else if (e.type === 'next') {
           after(clock[e.slot], () => {
-            const show = () => { setShown((v) => ({ ...v, active: v.active.map((o, i) => (i === e.slot ? e.order && { ...e.order, got: p.landed.get(e.order.id) ?? 0 } : o)) })); wobble(slots.current[e.slot], PRESENT, 420) }
+            const show = () => { setShown((v) => ({ ...v, active: v.active.map((o, i) => (i === e.slot ? e.order && { ...e.order, got: p.landed.get(e.order.id) ?? 0 } : o)) })); wobble(slots.current[e.slot], PRESENT, 420); if (e.order) play('bin') }
             const box = soonBox.current?.getBoundingClientRect()
             setShown((v) => ({ ...v, active: v.active.map((o, i) => (i === e.slot ? null : o)), soon: live.current.game.queue[0] }))
             const m = mouth(e.slot)
@@ -227,7 +228,7 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
             setShown((v) => ({ ...v, held: v.held.filter((h) => h !== e.id) }))
             if (src && m) { const c = mid(src); launch({ kind: thing.kind, variant: thing.variant, from: square(c.x, c.y, 45), to: m, end: 40 }) }
           })
-          after(at + FLIGHT, () => { arrive(e.slot, e.order); snd('order', 4) })
+          after(at + FLIGHT, () => { arrive(e.slot, e.order, thing.kind, 4) })
           clock[e.slot] = at + 130; wait[e.slot] = at + FLIGHT
         }
       }
@@ -242,7 +243,7 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
   // trả món từ khay về phòng: món bay ngược lại, tới nơi mới hiện
   const giveBack = () => {
     const id = game.tray[game.tray.length - 1], it = game.board.items[id], from = tray.current?.children[cells.current.indexOf(id)]?.getBoundingClientRect()
-    act(undo(game)); setName(null); sound('tray')
+    act(undo(game)); setName(null); play('undo')
     if (!from || calm()) return
     setArrive(id)
     requestAnimationFrame(() => {
@@ -260,7 +261,7 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
   const showHint = (say = true) => {
     const id = hint(game)
     if (id === null) return
-    setGlow(id)
+    setGlow(id); play('hint')
     if (!stage.current?.sees(id)) { hinted.current = id; stage.current?.focus(id) }
     const fits = game.active.some((o) => o?.kind === game.board.items[id].kind)
     if (say || !fits) setMsg(fits ? `Nhặt ${KINDS[game.board.items[id].kind].name.toLowerCase()} này` : 'Dời món này để lộ món đang cần')
@@ -287,13 +288,13 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
 
   /** bóng đèn: tốn một gợi ý, hết thì đổi xu, hết cả xu thì mở cửa hàng */
   const askHint = () => { if (glow !== null) return; const m = use(meta, 'hint'); if (!m) { onShop(); return } setMeta(() => m); showHint() }
-  const openChest = () => { const m = use(meta, 'chest', game.rescues); if (!m) { onShop(); return } setMeta(() => m); rescue(); later(520, () => { const ids = magnetPicks(live.current.game); ids.forEach((id, i) => later(calm() ? i * 30 : i * 190, () => { const p = stage.current?.spot(id); if (p) ring(p.x, p.y, 46, '#ff6d8a'); onTap(id, true) })) }) }
+  const openChest = () => { const m = use(meta, 'chest', game.rescues); if (!m) { onShop(); return } setMeta(() => m); play('chest'); rescue(); later(520, () => { const ids = magnetPicks(live.current.game); ids.forEach((id, i) => later(calm() ? i * 30 : i * 190, () => { const p = stage.current?.spot(id); if (p) ring(p.x, p.y, 46, '#ff6d8a'); onTap(id, true) })) }) }
   /** hút ba món cho thùng thiếu nhiều nhất, lần lượt từng món để nhìn kịp */
   const pull = () => {
     const ids = magnetPicks(game), m = use(meta, 'magnet')
     if (!ids.length || pulling.current) return
     if (!m) { onShop(); return }
-    setMeta(() => m); pulling.current = true
+    setMeta(() => m); play('magnet'); pulling.current = true
     ids.forEach((id, i) => later(calm() ? i * 30 : i * 190, () => { const p = stage.current?.spot(id); if (p) ring(p.x, p.y, 46, '#ff6d8a'); onTap(id, true); if (i === ids.length - 1) pulling.current = false }))
   }
   /** thua hẳn: mất chuỗi, trừ khi trả xu giữ lại */
@@ -350,12 +351,12 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
       <ul className="facts"><li><b>{game.board.items.length}</b>món đồ</li><li><b>{time2(s.secs)}</b>thời gian</li><li><b>{total}</b>thùng đầy</li></ul>
       {meta.streak > 1 && <div className="flame"><Flame />Chuỗi thắng {meta.streak}</div>}
       {prize && <Bagful bag={{ coins: prize.coins }} xp={prize.xp} />}
-      {!s.ad && prize && <button className="pill vang big" onClick={() => onAd(() => { setS((v) => ({ ...v, ad: true })); setMeta((m) => ({ ...m, coins: m.coins + prize.coins })); setPrize({ ...prize, coins: prize.coins * 2 }) })}>{!meta.noAds && <Sign n="phim" />}<span className="twice">Nhân đôi xu{!meta.noAds && <small>Xem một quảng cáo</small>}</span><Coin n={prize.coins * 2} /></button>}
+      {!s.ad && prize && <button className="pill vang big" onClick={() => onAd(() => { setS((v) => ({ ...v, ad: true })); setMeta((m) => ({ ...m, coins: m.coins + prize.coins })); play('coins'); setPrize({ ...prize, coins: prize.coins * 2 }) })}>{!meta.noAds && <Sign n="phim" />}<span className="twice">Nhân đôi xu{!meta.noAds && <small>Xem một quảng cáo</small>}</span><Coin n={prize.coins * 2} /></button>}
       <button className={`pill la ${s.ad || !prize ? 'big' : ''}`} onClick={onNext}><Sign n="choi" />{level === LEVELS.length - 1 ? 'Về nhà' : 'Đi tiếp'}</button>
       <button className="text" onClick={onHome}>Màn chính</button>
     </End>}
 
-    {game.status === 'stuck' && !quit && <Panel tone="tim" frame="may" band="bien" title="Khay đầy mất rồi!" wait={1000} onClose={() => setQuit(true)}>
+    {game.status === 'stuck' && !quit && <Panel tone="tim" frame="may" band="bien" title="Khay đầy mất rồi!" wait={1000} onClose={() => { setQuit(true); duck(2500); play('lose') }}>
       <div className="scene night"><img className="cat sway" src={pic('meo-buon')} alt="" /></div>
       <div className="near"><b>{total - game.done.length <= 3 ? `Chỉ còn ${total - game.done.length} thùng nữa thôi!` : `Đã xong ${game.done.length}/${total} thùng`}</b><div className="bar wide"><Fill p={(100 * game.done.length) / total} /></div></div>
       {(() => { const rich = chests || meta.coins >= chestPrice(game.rescues), chest = <button key="r" className={`pill ${rich ? 'la big' : 'bien'} rescue`} onClick={openChest}><img src={pic('ruong')} alt="" /><span>Mở rương cứu<small>Cất 5 món, hút 3 món</small></span>{chests ? <em>còn {meta.chests}</em> : <Coin n={chestPrice(game.rescues)} />}</button>

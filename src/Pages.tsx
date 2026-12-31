@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { pic, ROOMS, THUMBS } from './art'
 import { Bagful, Coin, Face, Fill, Icon, Sign } from './bits'
 import { Badge, Cta, deals, dong, Offer } from './Offer'
+import { play } from './sound'
 import { Decor, Miu } from './Miu'
 import { KINDS } from './engine/kinds'
 import { LEVELS } from './engine/levels'
@@ -28,12 +29,12 @@ export function HomePage({ meta, set, onGot, onPoor }: { meta: Meta; set: Set; o
   const [at, setAt] = useState(() => Math.max(0, HOME.findIndex((_, i) => !meta.home[i]))), [hats, setHats] = useState(false), box = useRef<HTMLDivElement>(null)
   useEffect(() => { box.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }) }, [at, hats])
   const c = HOME[at], next = HOME_GIFTS[meta.homeGifts]
-  const put = (n: number) => { const r = decorate(meta, at, n); if (!r) { onPoor(); return } set(() => r.meta); if (r.gift) onGot(r.gift) }
+  const put = (n: number) => { const r = decorate(meta, at, n); if (!r) { onPoor(); return } play('place'); set(() => r.meta); if (r.gift) onGot(r.gift) }
   return <section className="deco" aria-label="Phòng của Miu">
     <MiuRoom meta={meta} show={hats ? undefined : at} />
     <div className="drawer-up">
       <div className="switch-two"><button aria-pressed={!hats} onClick={() => setHats(false)}>Bày phòng {placed(meta)}/{HOME.length}</button><button aria-pressed={hats} onClick={() => setHats(true)}>Mũ cho Miu</button></div>
-      {hats ? <div className="picks four">{HATS.map((h) => <button key={h.kind} className={h.price >= 500 ? 'quy' : ''} aria-pressed={meta.hat === h.kind} onClick={() => { const m = wear(meta, h.kind); if (m) set(() => m); else onPoor() }}><Icon kind={h.kind} /><small>{h.name}</small>{meta.hats.includes(h.kind) ? <b>{meta.hat === h.kind ? 'Đang đội' : 'Đội'}</b> : <Coin n={h.price} />}</button>)}</div> : <>
+      {hats ? <div className="picks four">{HATS.map((h) => <button key={h.kind} className={h.price >= 500 ? 'quy' : ''} aria-pressed={meta.hat === h.kind} onClick={() => { const m = wear(meta, h.kind); if (m) { play('place'); set(() => m) } else onPoor() }}><Icon kind={h.kind} /><small>{h.name}</small>{meta.hats.includes(h.kind) ? <b>{meta.hat === h.kind ? 'Đang đội' : 'Đội'}</b> : <Coin n={h.price} />}</button>)}</div> : <>
         <div className="corners" ref={box}>{HOME.map((o, i) => <button key={o.name} aria-current={i === at ? 'true' : undefined} onClick={() => setAt(i)}>{meta.home[i] ? '✓ ' : ''}{o.name}</button>)}</div>
         <div className="picks">{c.picks.map((k, n) => <button key={k} className={c.price >= 450 ? 'quy' : ''} aria-pressed={meta.home[at] === n + 1} onClick={() => put(n + 1)}><Icon kind={k} /><small>{KINDS[k].name}</small>{meta.home[at] ? <b>{meta.home[at] === n + 1 ? 'Đang bày' : 'Đổi'}</b> : <Coin n={c.price} />}</button>)}</div>
         <p>{next ? <>Bày đủ {next.at} góc nhận <Bagful bag={next.bag} small /></> : 'Phòng đẹp quá! Đổi kiểu lúc nào cũng được.'}</p></>}
