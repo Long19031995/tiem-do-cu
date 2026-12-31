@@ -9,7 +9,7 @@ import { calm, motionOf, party, setMotion, sparkle } from './fx'
 import { Install } from './Install'
 import { GiftPage, HomePage, LandPage, MapPage, MiuRoom, PassPage, ShopPage, TaskPage, TicketPage } from './Pages'
 import { Badge, deals, dong, heroOf } from './Offer'
-import { Panel } from './Panel'
+import { Panel, useNext } from './Panel'
 import { fresh, Play, RUN, type Run } from './Play'
 import { play } from './sound'
 import { Hello, Story } from './Story'
@@ -24,6 +24,10 @@ type Tab = 'shop' | 'tasks' | 'home' | 'pass' | 'map'
 type Sub = 'gifts' | 'room' | 'ticket' | 'shop' | number
 const TABS: { id: Tab; name: string; icon: string; need?: Feature }[] = [{ id: 'shop', name: 'Tiệm', icon: 'ic-tiem', need: 'shop' }, { id: 'tasks', name: 'Việc', icon: 'ic-viec', need: 'tasks' }, { id: 'home', name: 'Nhà', icon: 'ic-nha' }, { id: 'pass', name: 'Mùa', icon: 'ic-mua', need: 'pass' }, { id: 'map', name: 'Bản đồ', icon: 'ic-ban-do', need: 'map' }]
 const ICONS: Record<Feature, string> = { hint: 'nut-den', gifts: 'ic-lich', room: 'ic-phong', shop: 'ic-tiem', map: 'ic-ban-do', magnet: 'nut-hut', tasks: 'ic-viec', pass: 'ic-mua', pig: 'hero-heo' }
+
+function Got({ bag, onDone }: { bag: Bag; onDone(): void }) {
+  return <div className={`got ${useNext()}`} role="dialog" aria-modal="true" aria-label="Phần thưởng" onClick={onDone}><i className="rays" /><b>Nhận được!</b>{Object.keys(bag).length ? <Bagful bag={bag} /> : <img src={pic('sao')} alt="" />}<button className="pill la big" autoFocus>Tuyệt quá</button></div>
+}
 
 export function App() {
   const [meta, setMetaRaw] = useState(loadMeta)
@@ -114,7 +118,7 @@ export function App() {
       <p><b>{shown.name}</b>{shown.line}</p>
       <button className="pill la big" onClick={() => { setMeta((m) => met(m, shown.id)); go(shown.id) }}><Sign n="choi" />{run ? 'Thử luôn' : 'Xem ngay'}</button></Panel>}
     {toast && <div className="toast" key={toast.n} role="status">{toast.text}</div>}
-    {got && <div className="got" role="dialog" aria-modal="true" aria-label="Phần thưởng" onClick={() => setGot(null)}><i className="rays" /><b>Nhận được!</b>{Object.keys(got).length ? <Bagful bag={got} /> : <img src={pic('sao')} alt="" />}<button className="pill la big" autoFocus>Tuyệt quá</button></div>}
+    {got && <Got bag={got} onDone={() => setGot(null)} />}
     {ad && <div className="ad" role="dialog" aria-label="Quảng cáo giả"><small>Quảng cáo (giả lập)</small><b>{ad.left}</b><p>Bản thật sẽ chiếu video ở đây</p></div>}
     {!meta.seen.includes('story') && <Story again={now > 0} onDone={() => saw('story')} />}
   </>

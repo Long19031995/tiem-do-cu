@@ -1,6 +1,14 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { pic } from './art'
 import { Face } from './bits'
+
+let open = 0
+/** Popup này thay chỗ một popup đang mở thì nền tối giữ nguyên, khỏi nháy sáng rồi tối lại. */
+export function useNext() {
+  const [next] = useState(() => open > 0)
+  useEffect(() => { open++; return () => { open-- } }, [])
+  return next ? 'next' : ''
+}
 
 /** Khung popup dùng chung: khung bóng, ruy băng tên, và phần đội lên trên (sao, mèo). Mỗi popup tự chọn màu và cảnh bên trong. */
 export function Panel({ tone, frame, band, title, crown, rays, wait = 0, onClose, children }: {
@@ -12,7 +20,8 @@ export function Panel({ tone, frame, band, title, crown, rays, wait = 0, onClose
   wait?: number
   onClose?(): void; children: ReactNode
 }) {
-  return <div className={`veil ${tone}`} style={{ '--wait': `${wait}ms` } as CSSProperties} onClick={(e) => { if (onClose && e.target === e.currentTarget) onClose() }}>
+  const next = useNext()
+  return <div className={`veil ${tone} ${next}`} style={{ '--wait': `${wait}ms` } as CSSProperties} onClick={(e) => { if (onClose && e.target === e.currentTarget) onClose() }}>
     {rays && <i className="rays" aria-hidden="true" />}
     <div className={`panel k-${frame} ${crown ? 'crowned' : ''}`} role="dialog" aria-modal="true" aria-labelledby="ten">
       {crown}
