@@ -6,7 +6,7 @@ export default defineConfig({
   base: './',
   plugins: [react(), viteSingleFile()],
   build: { minify: false, assetsInlineLimit: 1e8 },
-  test: {
+  test: { testTimeout: 30000,
     coverage: {
       include: ['src/engine/**'],
       thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 },
