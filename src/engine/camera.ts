@@ -13,15 +13,11 @@ type Motion =
   | { type: 'fly'; from: View; to: View; t: number; ms: number; out: boolean }
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
-/** kéo quá mép thì trì dần như dây chun, không khựng lại */
-const rubber = (over: number) => (over * 130) / (Math.abs(over) + 260)
 const between = (p: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, p))
 
 export class Camera {
   view: View = { x: 0, y: 0, k: 1 }
   private motion: Motion = { type: 'rest' }
-  /** vị trí ngón tay muốn tới, chưa tính dây chun */
-  private raw: View | null = null
   private speed = { x: 0, y: 0 }
 
   constructor(public frame: Frame) {}
@@ -49,7 +45,7 @@ export class Camera {
 
   jump(v: View) { this.view = this.clamp(v); this.motion = { type: 'rest' } }
   /** khung hình đổi cỡ thì giữ nguyên chỗ đang xem */
-  resize(frame: Frame) { this.frame = frame; if (!this.raw && this.motion.type !== 'fly') this.view = this.clamp(this.view) }
+  resize(frame: Frame) { this.frame = frame; if (this.motion.type !== 'fly') this.view = this.clamp(this.view) }
 
   /** Bay tới một khung hình. Quãng xa thì bay lâu hơn, nhưng không quá 0,85 giây. */
   flyTo(to: View, out = false, ms?: number) {
@@ -60,24 +56,16 @@ export class Camera {
   }
 
   /** ngón tay đặt xuống: dừng mọi chuyển động */
-  hold() { this.raw = { ...this.view }; this.speed = { x: 0, y: 0 }; this.motion = { type: 'rest' } }
-  /** kéo một đoạn, và phóng f lần quanh điểm (cx, cy) khi có hai ngón; dt là thời gian từ lần trước */
+  hold() { this.speed = { x: 0, y: 0 }; this.motion = { type: 'rest' } }
+  /** kéo một đoạn, và phóng f lần quanh điểm (cx, cy) khi có hai ngón; dt là thời gian từ lần trước. Tới mép là dừng hẳn, không bao giờ hở ra ngoài phòng */
   drag(dx: number, dy: number, dt: number, f = 1, cx = 0, cy = 0) {
-    let v = this.raw ??= { ...this.view }
-    if (f !== 1) v = this.about(v, cx, cy, between(v.k * f, this.fit * 0.6, this.frame.max * 1.5))
-    v = this.raw = { k: v.k, x: v.x + dx, y: v.y + dy }
+    const v = f === 1 ? this.view : this.about(this.view, cx, cy, between(this.view.k * f, this.fit, this.frame.max))
+    this.view = this.clamp({ k: v.k, x: v.x + dx, y: v.y + dy })
     const s = 1 - Math.exp(-Math.max(1, dt) / 40)
     this.speed = f === 1 ? { x: mix(this.speed.x, dx / Math.max(1, dt), s), y: mix(this.speed.y, dy / Math.max(1, dt), s) } : { x: 0, y: 0 }
-    // phóng quá mức cũng trì lại, quanh đúng điểm giữa hai ngón
-    const c = between(v.k, this.fit, this.frame.max), k = c * (v.k / c) ** 0.35, w = k === v.k ? v : this.about(v, cx, cy, k), r = this.range(k)
-    const soft = (p: number, lo: number, hi: number) => { const q = between(p, lo, hi); return q + rubber(p - q) }
-    this.view = { k, x: soft(w.x, r.x0, r.x1), y: soft(w.y, r.y0, r.y1) }
   }
-  /** nhấc tay: trôi tiếp theo đà, hoặc bật về mép nếu đang kéo quá. idle là thời gian ngón tay đứng yên trước khi nhấc */
+  /** nhấc tay: trôi tiếp theo đà. idle là thời gian ngón tay đứng yên trước khi nhấc */
   release(idle = 0) {
-    this.raw = null
-    const home = this.clamp(this.view)
-    if (home.k !== this.view.k) return this.flyTo(home, true, 280)
     const go = idle > 70 ? 0 : 1, cap = (p: number) => between(p * go, -3.2, 3.2)
     this.motion = { type: 'glide', vx: cap(this.speed.x), vy: cap(this.speed.y) }
   }
@@ -103,16 +91,11 @@ export class Camera {
       this.view = this.clamp(this.about(this.view, m.cx, m.cy, near ? m.k : this.view.k * (m.k / this.view.k) ** (1 - Math.exp(-dt / 75))))
       if (near) this.motion = { type: 'rest' }
     } else if (m.type === 'glide') {
-      const r = this.range(this.view.k)
-      const axis = (p: number, v: number, lo: number, hi: number): [number, number] => {
-        const next = p + v * dt, edge = between(next, lo, hi)
-        if (edge === next) return [next, v * Math.exp(-dt / 330)]
-        return [Math.abs(next - edge) < 0.3 ? edge : mix(next, edge, 1 - Math.exp(-dt / 85)), v * Math.exp(-dt / 45)]
-      }
-      const [x, vx] = axis(this.view.x, m.vx, r.x0, r.x1), [y, vy] = axis(this.view.y, m.vy, r.y0, r.y1)
-      this.view = { k: this.view.k, x, y }
-      const inside = x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1
-      this.motion = inside && Math.hypot(vx, vy) < 0.012 ? { type: 'rest' } : { type: 'glide', vx, vy }
+      const next = this.clamp({ k: this.view.k, x: this.view.x + m.vx * dt, y: this.view.y + m.vy * dt }), slow = Math.exp(-dt / 330)
+      // chạm mép nào thì hết đà theo hướng đó
+      const vx = Math.abs(next.x - this.view.x) < 0.01 ? 0 : m.vx * slow, vy = Math.abs(next.y - this.view.y) < 0.01 ? 0 : m.vy * slow
+      this.view = next
+      this.motion = Math.hypot(vx, vy) < 0.012 ? { type: 'rest' } : { type: 'glide', vx, vy }
     }
     return this.moving
   }

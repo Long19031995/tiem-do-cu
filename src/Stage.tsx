@@ -29,7 +29,7 @@ const Piece = memo(({ item, state }: { item: Item; state: string }) => {
 
 /** Hình phòng được nối thêm tường phía trên chừng này, để sau thanh trên luôn là tường chứ không hở nền. */
 const SKY = 520
-/** Phần tường trên cùng của phòng được phép nằm khuất sau thùng và khay. */
+/** Phần tường trên cùng được phép nằm khuất sau thùng và khay: ít nhất chừng này, nhiều nhất tới sát món cao nhất, sao cho phòng vừa khít bề ngang màn hình. */
 const CUT = 250
 const MAX_ZOOM = 2.6
 
@@ -58,7 +58,8 @@ export function Stage({ game, glow, shake, blockers, arrive, onTap, onView, onMo
 
   /* ---------- camera: tính trong engine/camera, vẽ thẳng vào style nên không phải dựng lại trang mỗi khung hình ---------- */
   const cam = useRef<Camera>(null as never), box = useRef({ left: 0, top: 0, w: 1, h: 1 })
-  const frame = () => ({ w: box.current.w, h: box.current.h, top, W, H, cut: CUT, max: MAX_ZOOM })
+  const roof = useMemo(() => Math.min(...items.map((i) => i.y - KINDS[i.kind].ry)) - 24, [items])
+  const frame = () => ({ w: box.current.w, h: box.current.h, top, W, H, cut: Math.max(CUT, Math.min(roof, H - ((box.current.h - top) * W) / box.current.w)), max: MAX_ZOOM })
   cam.current ??= new Camera(frame())
   const paint = (v = cam.current.view) => { world.current!.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.k})` }
   const rest = () => { world.current?.classList.remove('moving'); onView(cam.current.view.k <= cam.current.fit * 1.05) }
@@ -74,21 +75,20 @@ export function Stage({ game, glow, shake, blockers, arrive, onTap, onView, onMo
   }
   const run = useCallback(() => { world.current!.classList.add('moving'); past.current = cam.current.view; start(drive.current) }, [])
   const fly = (v: View, ms?: number) => { cam.current.flyTo(v, false, ms); run() }
-  /** thấy cả phòng; máy thấp thì tiến gần hơn một chút cho dễ bấm */
-  const home = (full: boolean): View => { const k = full ? cam.current.fit : Math.max(cam.current.fit, Math.min((box.current.h - top) / (H - CUT - 90), (box.current.w / W) * 1.18)); return { k, x: (box.current.w - W * k) / 2, y: box.current.h - H * k } }
+  /** thấy cả phòng */
+  const home = (): View => { const k = cam.current.fit; return { k, x: (box.current.w - W * k) / 2, y: box.current.h - H * k } }
   const measure = () => { const r = el.current!.getBoundingClientRect(); box.current = { left: r.left, top: r.top, w: r.width, h: r.height }; cam.current.resize(frame()) }
 
-  // vào màn: thấy cả phòng, đồ rơi xuống chỗ, rồi camera tiến lại gần
+  // vào màn: thấy trọn phòng, đồ rơi xuống chỗ, camera đứng yên
   const shown = useRef<unknown>(null)
   useLayoutEffect(() => {
     measure()
     if (top === 0 && !matchMedia('(max-height:520px) and (min-width:561px)').matches) return // chưa đo xong ngăn kéo
     if (shown.current === game.board) { paint(); return }
     shown.current = game.board; before.current = null
-    cam.current.jump(home(true)); paint(); setEnter(true)
-    const t = setTimeout(() => { if (!pts.current.size && !cam.current.moving) fly(home(false), 900) }, soft() ? 0 : 980)
+    cam.current.jump(home()); paint(); setEnter(true)
     const u = setTimeout(() => setEnter(false), 1100)
-    timers.current = [t, u]
+    timers.current = [u]
   }, [game.board, top])
   const timers = useRef<number[]>([])
   useEffect(() => () => { stop(drive.current); timers.current.forEach(clearTimeout) }, [])
@@ -119,7 +119,7 @@ export function Stage({ game, glow, shake, blockers, arrive, onTap, onView, onMo
     },
     // nhặt xong món được gợi ý thì trả khung hình về chỗ người chơi đang xem
     back: () => { const v = before.current; before.current = null; if (v) fly(v) },
-    overview: () => { before.current = null; fly(home(true)) },
+    overview: () => { before.current = null; fly(home()) },
     // món nằm khuất ngoài màn hình hoặc sau ngăn kéo thì mới cần đưa khung hình tới
     sees: (id) => { const p = spot(id), x = p.x - box.current.left, y = p.y - box.current.top; return x > 24 && x < box.current.w - 24 && y > top + 10 && y < box.current.h - 20 },
     rect: (id) => { const p = spot(id), k = KINDS[items[id].kind], v = cam.current.view.k; return new DOMRect(p.x - k.rx * v, p.y - k.ry * v, k.w * v, k.h * v) },

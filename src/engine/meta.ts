@@ -165,10 +165,17 @@ export const PACKS: Record<string, Pack> = {
 export const onSale = (m: Meta, id: string) => (PACKS[id].pig ? m.pig >= PIG.min : !(PACKS[id].once && m.bought.includes(id)))
 /** những gì thật sự nhận được khi mua ngay lúc này */
 export const inside = (m: Meta, id: string): Bag => (PACKS[id].pig ? { coins: m.pig } : PACKS[id].bag)
+const add = (a: Bag, b: Bag): Bag => { const r: Bag = { ...a }; for (const k of Object.keys(b) as (keyof Bag)[]) r[k] = (r[k] ?? 0) + b[k]!; return r }
 /** quy cả gói ra xu theo giá mua lẻ trong game */
 export const worth = (b: Bag) => (b.coins ?? 0) + (b.hints ?? 0) * PRICE.hint + (b.magnets ?? 0) * PRICE.magnet + (b.chests ?? 0) * chestPrice(0)
 /** rẻ hơn bao nhiêu % so với mua đúng từng ấy bằng túi xu nhỏ nhất; số thật, không phải giá gạch cho có */
-export const saving = (m: Meta, id: string) => Math.max(0, Math.round(100 - (100 * PACKS[id].price) / ((worth(inside(m, id)) * PACKS.c1.price) / PACKS.c1.bag.coins!)))
+export const saving = (m: Meta, id: string) => Math.max(0, Math.round(100 - (100 * PACKS[id].price) / ((worth(PACKS[id].premium ? PASS_BAG : inside(m, id)) * PACKS.c1.price) / PACKS.c1.bag.coins!)))
+/** toàn bộ hàng vàng của vé mùa gộp lại */
+export const PASS_BAG: Bag = TIERS.reduce<Bag>((s, t) => add(s, t.paid), {})
+/** quà vàng đã đủ điểm nhưng chưa có vé để nhận */
+export const lockedGifts = (m: Meta): Bag => (m.premium ? {} : TIERS.slice(0, tier(m)).reduce<Bag>((s, t) => add(s, t.paid), {}))
+/** túi xu lợi nhất, để gắn nhãn đúng món */
+export const bestCoins = (m: Meta) => ['c1', 'c2', 'c3'].reduce((a, b) => (saving(m, b) > saving(m, a) ? b : a))
 export function buy(m: Meta, id: string): Meta {
   if (!onSale(m, id)) return m
   const p = PACKS[id]

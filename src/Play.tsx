@@ -4,7 +4,8 @@ import { createLevel, LEVELS } from './engine/levels'
 import { KINDS, type Kind } from './engine/kinds'
 import { pic, THUMBS } from './art'
 import { Bagful, Coin, Face, Flame, Icon, Switches } from './bits'
-import { adLeft, chestPrice, pity, keepStreak, lose, PACKS, PRICE, saving, reward, use, type Meta } from './engine/meta'
+import { adLeft, chestPrice, pity, keepStreak, lose, onSale, PRICE, reward, use, type Meta } from './engine/meta'
+import { Offer } from './Offer'
 import { Panel } from './Panel'
 import { calm, cheer, flow, GULP, HOORAY, JOLT, mount, party, PRESENT, puff, ring, setMotion, motionOf, shout, sparkle, trail, wobble, type Ribbon } from './fx'
 import { Hand, type Gesture } from './Hand'
@@ -348,18 +349,19 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
       <ul className="facts"><li><b>{game.board.items.length}</b>món đã cất</li><li><b>{time2(s.secs)}</b>thời gian</li><li><b>{total}</b>thùng đầy</li></ul>
       {meta.streak > 1 && <div className="flame"><Flame />Chuỗi thắng {meta.streak}</div>}
       {prize && <Bagful bag={{ coins: prize.coins }} xp={prize.xp} />}
-      <button className="pill la big" onClick={onNext}>{level === LEVELS.length - 1 ? 'Về nhà' : 'Đi tiếp'}</button>
-      <div className="two">{!s.ad && prize && <button className="pill cam" onClick={() => onAd(() => { setS((v) => ({ ...v, ad: true })); setMeta((m) => ({ ...m, coins: m.coins + prize.coins })); setPrize({ ...prize, coins: prize.coins * 2 }) })}>Nhân đôi xu</button>}<button className="pill bien" onClick={onHome}>Màn chính</button></div>
+      {!s.ad && prize && <button className="pill vang big" onClick={() => onAd(() => { setS((v) => ({ ...v, ad: true })); setMeta((m) => ({ ...m, coins: m.coins + prize.coins })); setPrize({ ...prize, coins: prize.coins * 2 }) })}><span className="twice">Nhân đôi xu{!meta.noAds && <small>Xem một quảng cáo</small>}</span><Coin n={prize.coins * 2} /></button>}
+      <button className={`pill la ${s.ad || !prize ? 'big' : ''}`} onClick={onNext}>{level === LEVELS.length - 1 ? 'Về nhà' : 'Đi tiếp'}</button>
+      <button className="text" onClick={onHome}>Màn chính</button>
     </Panel>}
 
     {game.status === 'stuck' && !quit && <Panel tone="tim" band="bien" title="Khay đầy mất rồi!" wait={1000} onClose={() => setQuit(true)}>
       <div className="scene night"><img className="cat sway" src={pic('meo-buon')} alt="" /></div>
-      <div className="held" aria-label="Những món đang kẹt trong khay">{game.tray.map((id) => <span key={id}><Icon kind={game.board.items[id].kind} /></span>)}</div>
-      <p>{total - game.done.length <= 3 ? `Chỉ còn ${total - game.done.length} thùng nữa thôi!` : `Đã đầy ${game.done.length}/${total} thùng.`} Rương cất 5 món này và hút thêm 3 món nữa.</p>
-      {meta.streak > 1 && <div className="flame"><Flame />Đang có chuỗi thắng {meta.streak}</div>}
-      <button className="pill cam big" onClick={openChest}><img src={pic('ruong')} alt="" />Mở rương {chests ? <em>còn {meta.chests}</em> : <Coin n={chestPrice(game.rescues)} />}</button>
+      <div className="near"><b>{total - game.done.length <= 3 ? `Chỉ còn ${total - game.done.length} thùng nữa thôi!` : `Đã xong ${game.done.length}/${total} thùng`}</b><div className="bar wide"><i style={{ width: `${(100 * game.done.length) / total}%` }} /></div></div>
+      {(() => { const rich = chests || meta.coins >= chestPrice(game.rescues), chest = <button key="r" className={`pill ${rich ? 'luc big' : 'bien'} rescue`} onClick={openChest}><img src={pic('ruong')} alt="" /><span>Mở rương cứu<small>Cất 5 món, hút thêm 3 món</small></span>{chests ? <em>còn {meta.chests}</em> : <Coin n={chestPrice(game.rescues)} />}</button>
+        const pack = <Offer key="g" id={onSale(meta, 'start') ? 'start' : 'save'} meta={meta} onBuy={onBuy} />
+        // còn xu hay rương thì mời dùng trước; hết sạch thì gói cứu lên đầu
+        return rich ? [chest, pack] : [pack, chest] })()}
       {((!s.ad && adLeft(meta) > 0) || canUndo(game)) && <div className="two">{!s.ad && adLeft(meta) > 0 && <button className="pill bien" onClick={() => onAd(() => { setS((v) => ({ ...v, ad: true })); setMeta((m) => ({ ...m, ads: m.ads + 1 })); rescue() })}>Quảng cáo ({adLeft(meta)})</button>}{canUndo(game) && <button className="pill bien" onClick={giveBack}>Hoàn tác</button>}</div>}
-      <button className="offer" onClick={() => onBuy('save')}><img src={pic('ruong')} alt="" /><span><b>{PACKS.save.name}</b><Bagful bag={PACKS.save.bag} small /><small>Rẻ hơn mua lẻ {saving(meta, 'save')}%</small></span><i className="tag">{PACKS.save.price.toLocaleString('vi-VN')}đ</i></button>
     </Panel>}
 
     {game.status === 'stuck' && quit && <Panel tone="tim" band="do" title="Chưa dọn xong">

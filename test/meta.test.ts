@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decorate, fail, GIFTS, giftReady, HATS, HOME, HOME_GIFTS, inside, PIG, pity, placed, saving, takeGift, wear, worth, adLeft, chestPrice, keepStreak, lose, buy, claimTask, claimTier, current, dayTasks, give, LAST, onSale, PACKS, PRICE, refresh, reward, start, starsFor, SWAPS, swap, taskReady, TASKS, TASK_XP, tier, tierReady, TIERS, TIER_XP, unlocked, use, waiting, win } from '../src/engine/meta'
+import { bestCoins, lockedGifts, PASS_BAG, decorate, fail, GIFTS, giftReady, HATS, HOME, HOME_GIFTS, inside, PIG, pity, placed, saving, takeGift, wear, worth, adLeft, chestPrice, keepStreak, lose, buy, claimTask, claimTier, current, dayTasks, give, LAST, onSale, PACKS, PRICE, refresh, reward, start, starsFor, SWAPS, swap, taskReady, TASKS, TASK_XP, tier, tierReady, TIERS, TIER_XP, unlocked, use, waiting, win } from '../src/engine/meta'
 
 const w = (level: number, rescues = 0, hard = false) => ({ level, rescues, items: 20, bins: 6, hard })
 describe('ngoài ván', () => {
@@ -64,5 +64,17 @@ describe('ngoài ván', () => {
     let m = buy(start(), 'start'); expect(m.chests).toBe(1 + PACKS.start.bag.chests!); expect(onSale(m, 'start')).toBe(false); expect(buy(m, 'start')).toBe(m)
     m = buy(m, 'noads'); expect(m.noAds).toBe(true); expect(buy(buy(m, 'c1'), 'c1').coins).toBe(m.coins + 1200)
     expect(swap({ ...m, coins: 0 }, 0)).toBeNull(); expect(swap(m, 1)!.coins).toBe(m.coins - SWAPS[1].coins); expect(give(m, {})).toEqual(m)
+  })
+})
+
+describe('nhãn ở cửa hàng', () => {
+  it('nhãn lợi nhất và phần trăm đều tính từ hàng thật', () => {
+    const m = start(); expect(bestCoins(m)).toBe('c3'); expect(saving(m, 'pass')).toBeGreaterThan(saving(m, 'start'))
+    expect(PASS_BAG.coins).toBe(TIERS.reduce((s, t) => s + (t.paid.coins ?? 0), 0))
+  })
+  it('quà vàng đang chờ chỉ gồm các bậc đã đạt, có vé rồi thì hết chờ', () => {
+    const m = start(); expect(lockedGifts(m)).toEqual({})
+    expect(lockedGifts({ ...m, xp: 2 * TIER_XP })).toEqual({ hints: 3, coins: TIERS[1].paid.coins })
+    expect(lockedGifts({ ...m, xp: 2 * TIER_XP, premium: true })).toEqual({})
   })
 })
