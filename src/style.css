@@ -70,10 +70,10 @@ h1{flex:none;width:44px;height:46px;margin:0;padding-top:1px;display:grid;place-
 .unseen{pointer-events:none;position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* popup */
-.veil{position:fixed;inset:0;z-index:20;display:grid;place-items:safe center;padding:14px;overflow:hidden auto;background:#000c;animation:veil .18s var(--wait) backwards}
+.veil{position:fixed;inset:0;z-index:20;display:grid;place-items:safe center;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);overflow:hidden auto;background:#000c;animation:veil .18s var(--wait) backwards}
 
 .rays{position:absolute;pointer-events:none;left:50%;top:34%;width:1500px;height:1500px;margin:-750px;border-radius:50%;background:repeating-conic-gradient(#fff6c238 0 10deg,#fff6c200 10deg 20deg);-webkit-mask:radial-gradient(#000,#0000 66%);mask:radial-gradient(#000,#0000 66%);animation:turn 40s linear infinite}
-.panel{position:relative;width:100%;max-width:366px;margin-top:52px;border:solid transparent;border-width:34px 32px 36px;animation:frame .26s var(--wait) backwards cubic-bezier(.2,1.25,.4,1)}
+.panel{position:relative;width:100%;max-width:366px;margin-top:52px;border:solid transparent;border-width:34px 32px 36px;animation:frame .44s var(--wait) backwards}
 .panel.crowned{margin-top:142px}.inside>.pill.la{margin-top:6px}.front .flame{margin-bottom:16px}
 
 .k-hoa{border-image:url(./art/css-k-hoa.webp) 100 fill/62px;border-image-outset:0 5px 6px}
@@ -254,11 +254,11 @@ h1{flex:none;width:44px;height:46px;margin:0;padding-top:1px;display:grid;place-
 @keyframes sheen{0%,55%{transform:translateX(-80px) skewX(-20deg)}100%{transform:translateX(360px) skewX(-20deg)}}@keyframes wig{0%,80%,100%{rotate:0deg}84%,92%{rotate:-5deg}88%,96%{rotate:5deg}}
 @keyframes pop2{from{transform:scale(.2)}}
 /* nhận quà, quảng cáo giả */
-.got,.ad{position:fixed;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:20px;padding:20px;overflow:hidden;background:#000c;color:#fff;text-align:center;animation:fade .2s}.got .rays{top:50%}.got>*:not(.rays){position:relative}.got>b{font-size:42px;font-weight:800;line-height:1;text-shadow:0 4px 0 #a92c37;animation:card .4s backwards cubic-bezier(.3,1.600,.5,1)}.got .bag{color:var(--ink);scale:1.35;margin:16px 0;animation:up .4s .1s backwards}.got>img{width:130px}.got .pill{width:230px;margin:auto}
+.got,.ad{position:fixed;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:20px;padding:20px;overflow:hidden;background:#000c;color:#fff;text-align:center;animation:fade .2s}.got .rays{top:50%}.got-in{position:relative;display:grid;justify-items:center;gap:20px}.got-in>b{font-size:42px;font-weight:800;line-height:1;text-shadow:0 4px 0 #a92c37;animation:card .4s backwards cubic-bezier(.3,1.600,.5,1)}.got .bag{color:var(--ink);scale:1.35;margin:16px 0;animation:up .4s .1s backwards}.got-in>img{width:130px}.got .pill{width:230px;margin:auto}
 .ad{background:#10203a;z-index:40;gap:6px}.ad b{font-size:90px;font-weight:800;line-height:1}.ad p{margin:0}
 /* truyện */
 .story{position:fixed;inset:0;z-index:50;display:grid;grid-template-rows:1fr auto auto auto 40px;justify-items:center;align-content:center;gap:13px;padding:calc(env(safe-area-inset-top,0px) + 22px) 20px calc(env(safe-area-inset-bottom,0px) + 14px);background:linear-gradient(#ffd98a,#ff9f8f);text-align:center}
-.story .frame{position:relative;width:100%;max-width:420px;height:100%;max-height:560px;align-self:center;border-radius:30px;overflow:hidden;border:7px solid #fff;box-shadow:0 8px 0 #c65a4a66;background:#ffe9c4;animation:card .5s backwards cubic-bezier(.3,1.300,.5,1)}.frame .back{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%}.frame .hero{position:absolute;left:50%;bottom:3%;height:52%;translate:-50% 0;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 6px 4px #0004);animation:sway2 3s infinite ease-in-out;transform-origin:50% 100%}
+.story .frame{position:relative;width:100%;max-width:420px;max-height:560px;margin-block:auto;align-self:stretch;border-radius:30px;overflow:hidden;border:7px solid #fff;box-shadow:0 8px 0 #c65a4a66;background:#ffe9c4;animation:card .5s backwards cubic-bezier(.3,1.300,.5,1)}.frame .back{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%}.frame .hero{position:absolute;left:50%;bottom:3%;height:52%;translate:-50% 0;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 6px 4px #0004);animation:sway2 3s infinite ease-in-out;transform-origin:50% 100%}
 .frame .gran{left:32%;height:50%;animation-delay:-1.400s}.frame .small{left:74%;height:36%}
 .frame>img:not(.back,.hero),.fling img{position:absolute;filter:drop-shadow(0 4px 3px #0003)}.sheet{position:absolute;left:24%;right:18%;top:17%;rotate:-7deg;color:#5a3324;font-size:clamp(17px,5vw,22px);line-height:1.45;text-align:left}.sheet p{margin:0}
 .storm{background:radial-gradient(circle at 50% 45%,#b9c6ff,#4f5aa8 60%,#2f3570)!important}.wind{position:absolute;inset:-40%;background:repeating-conic-gradient(from 0deg,#ffffff2e 0 12deg,#fff0 12deg 40deg);border-radius:50%;animation:turn 5s linear infinite;-webkit-mask:radial-gradient(#0000 12%,#000 40%,#0000 70%);mask:radial-gradient(#0000 12%,#000 40%,#0000 70%)}.fling{position:absolute;inset:0;animation:toss 3s infinite ease-in-out}.fling img{animation:toss 1.700s infinite ease-in-out}
@@ -297,8 +297,9 @@ h1{flex:none;width:44px;height:46px;margin:0;padding-top:1px;display:grid;place-
 @keyframes hop{30%{transform:translateY(-20px) scale(.95,1.08)}60%{transform:scale(1.08,.91)}82%{transform:translateY(-5px)}}
 @keyframes land{0%{transform:scale(0)}1%{transform:scale(1.12,.8)}45%{transform:translateY(-5px) scale(.95,1.07)}}
 /* ẩn hẳn trong lúc chờ, để cú chạm món cuối không lọt xuống nút */
-@keyframes frame{from{transform:scale(.88);opacity:0;visibility:hidden}}@keyframes veil{from{opacity:0;visibility:hidden}}@keyframes card{from{transform:translateY(60px) scale(.8);opacity:0;visibility:hidden}}@keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+@keyframes frame{0%{transform:translateY(46px) scale(.62);opacity:0;animation-timing-function:cubic-bezier(.2,.7,.4,1)}52%{transform:translateY(-7px) scale(1.055);opacity:1;animation-timing-function:ease-in-out}78%{transform:translateY(2px) scale(.985)}100%{transform:none}}@keyframes veil{from{opacity:0;visibility:hidden}}@keyframes card{from{transform:translateY(60px) scale(.8);opacity:0;visibility:hidden}}@keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
 
+@media(max-height:860px){.greet{height:124px;margin-top:-18px}.greet>img{height:118px}.week{gap:9px 8px}.week button{height:98px;padding-top:30px}.week small{top:11px}.week button:last-child{height:120px;padding-top:34px}.week button:last-child small{top:11px}.week button:last-child .loot img{width:50px;height:50px}.week button:last-child .loot i.c{width:49px;height:50px}.p-gift{gap:9px}}
 @media(max-height:700px){.deal img,.vip.side img{width:78px;height:78px}.vip.side{top:calc(44% - 8px)}.canh{height:190px}.logo{top:calc(env(safe-area-inset-top,0px) + 62px)}.logo{width:180px}.miu{height:30vh}.front{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 128px)}.go{min-height:88px;--s:.66;padding-block:8px 10px}.go b{font-size:31px}.greet{height:112px;margin-top:-20px}.greet>img{height:108px}.greet p{margin-top:-24px}.week{gap:8px}.week button{height:92px;padding-top:28px}.week small{top:10px}.week .loot .bag img,.week .loot .face{width:34px;height:34px}.week .loot .bag i.c{width:33px;height:34px}.week button:last-child{height:112px;padding-top:32px}.week button:last-child small{top:10px}.week button:last-child .loot img{width:46px;height:46px}.week button:last-child .loot i.c{width:45px;height:46px}.p-ve .greet{height:150px}.p-ve .greet>img{height:158px}.story>p{font-size:18px}}
 @media(max-height:520px){.logo{left:24px;top:60px;width:190px}.miu{height:46vh}.side{top:30%}.front{padding-bottom:80px}.go{min-height:76px;padding-block:4px 9px}.go b{font-size:26px}}
 /* máy thấp: thu thanh trên để nhường chỗ cho căn phòng */
@@ -322,8 +323,8 @@ header{padding-top:5px}.bin{flex-basis:98px;margin-top:29px}.soon{flex-basis:72p
 @media(max-width:345px){.best>b{font-size:23px}.best>img{width:70px}.rescue.big{font-size:15px}.rescue small{font-size:11px!important}.two .bt{display:none}.nhe{grid-template-columns:70px 1fr auto}.nhe .what>b{font-size:16px;padding-right:0}.cta{font-size:16px}}
 @media(max-width:374px){.rescue.big{font-size:16px}.rescue small{font-size:12px!important}}@media(max-width:345px){.rescue.big{font-size:14px}.rescue small{font-size:10.500px!important}}
 /* Popup: chỉ nền mờ dần và cả khung bật lên một lần. Mọi thứ bên trong đứng yên theo khung, tia sáng phía sau cũng không xoay. */
-.panel *,.panel *::before,.panel *::after,.veil>.rays,.end *,.end *::before,.end *::after,.got *,.got *::after{animation:none!important}
-.panel .pill::after,.panel .cta::after,.end .pill::after,.got .pill::after{content:none!important}
+.panel *,.panel *::before,.panel *::after,.veil>.rays,.got *,.got *::after{animation:none!important}
+.panel .pill::after,.panel .cta::after,.got .pill::after{content:none!important}
 .got{animation:veil .18s backwards}
 /* popup nối tiếp popup thì giữ nguyên nền tối, không nháy */
 .veil.next,.got.next{animation:none}
@@ -332,8 +333,26 @@ header{padding-top:5px}.bin{flex-basis:98px;margin-top:29px}.soon{flex-basis:72p
 .end>*:not(.ground,.rays){position:relative;z-index:1}.end .rays{top:36%;opacity:.8}
 .end::after{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;pointer-events:none}.win{background:#ffd98a}.win::after{background:linear-gradient(#ffb24a00,#f0713fd9 45%,#c94a35)}.lose{background:#20264a}.lose .ground{filter:grayscale(.45) brightness(.42)}.lose::before{content:"";position:absolute;inset:0;z-index:1;background:repeating-linear-gradient(105deg,#fff0 0 22px,#bcd4ff2b 22px 23.500px,#fff0 23.500px 47px)}.lose::after{background:linear-gradient(#1a1f4000,#171b3ce6 50%,#12152f)}
 .end .head{width:100%;max-width:420px}.end .crown{position:static;height:104px;margin-bottom:-14px}.end .band{margin:0}.lose .head{margin-top:34px}
-.star-cat{align-self:end;height:100%;max-height:330px;min-height:0;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 10px 8px #0005)}
+.star-cat{align-self:stretch;width:100%;min-height:0}.star-cat img{position:absolute;left:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 10px 8px #0005)}
 .end .inside{width:100%;max-width:380px;margin:10px 0 0;gap:12px}.lose .inside,.lose .inside p{color:#fff}.end .text{color:#fff}
 /* căn phòng nằm trọn ở nửa trên, để thấy nơi vừa dọn; nửa dưới dành cho nút */
 .end .ground{height:64%;bottom:auto}.end::after{height:52%}
 .win::after{background:linear-gradient(#f0804a00,#f0804a 28%,#c94a35)}.lose::after{background:linear-gradient(#1c224a00,#1c224a 28%,#12152f)}
+/* đóng popup: khung thu nhỏ, nền sáng lại */
+.veil.out{opacity:0;transition:opacity .16s}.veil.out .panel{animation:none;transform:scale(.86);transition:transform .16s ease-in}
+.got{animation:veil .18s backwards}.got .got-in{animation:frame .44s backwards!important}
+/* Thắng, thua: mỗi món vào đúng một lần, nối nhau từ trên xuống: tên màn, sao, Miu, thành tích, nút. --d là lượt của từng món */
+.end .band,.end .crown span,.end .star-cat img,.end .inside>*,.end .facts li{animation-duration:.42s;animation-delay:calc(var(--wait) + var(--d,0ms));animation-fill-mode:backwards;animation-timing-function:cubic-bezier(.3,1.45,.5,1)}
+.end .band{--d:.12s;animation-name:fall}.end .crown span{animation-name:none}.end .crown .on{animation:gem .42s calc(var(--wait) + var(--d)) backwards cubic-bezier(.3,1.5,.5,1)}.end .crown .s2 .on{--d:.42s}.end .crown .s1 .on{--d:.6s}.end .crown .s3 .on{--d:.78s}
+.end .star-cat img{--d:.3s;animation-name:hopin;transform-origin:50% 100%}.lose .star-cat img{animation-name:sink;animation-timing-function:ease-out}
+.end .inside>*{animation-name:lift}.end .facts{animation-name:none!important}.end .facts li{animation-name:gem}.end .facts li:nth-child(2){--d:.95s}.end .facts li:nth-child(1){--d:1.05s}.end .facts li:nth-child(3){--d:1.15s}
+.end .inside>:nth-child(1){--d:.6s}.end .inside>:nth-child(2){--d:.7s}.end .inside>:nth-child(3){--d:.8s}.end .inside>:nth-child(4){--d:.9s}.end .inside>:nth-child(n+5){--d:1s}
+.win .inside>:nth-child(2){--d:1.25s}.win .inside>:nth-child(3){--d:1.35s}.win .inside>:nth-child(4){--d:1.45s}.win .inside>:nth-child(n+5){--d:1.55s}
+/* sau khi vào hết thì chỉ còn Miu thở nhẹ và nút chính phập phồng */
+.win .star-cat{animation:idle 2.4s calc(var(--wait) + 1.2s) infinite ease-in-out;transform-origin:50% 100%}.lose .star-cat{animation:idle 3.6s calc(var(--wait) + 1.2s) infinite ease-in-out;transform-origin:50% 100%}
+.end .inside>.pill.big{animation:lift .42s calc(var(--wait) + var(--d)) backwards cubic-bezier(.3,1.45,.5,1),breathe 1.900s calc(var(--wait) + 2.4s) infinite ease-in-out}
+.lose::before{inset:-60px;animation:rain 1.1s linear infinite}
+@keyframes fall{from{transform:translateY(-70px) scale(.9);opacity:0}}@keyframes gem{from{transform:scale(0) rotate(-40deg);opacity:0}}@keyframes hopin{0%{transform:translateY(60%) scale(.8,.9);opacity:0}60%{transform:translateY(-5%) scale(.97,1.05);opacity:1}100%{transform:none}}@keyframes sink{from{transform:translateY(-24px);opacity:0}}@keyframes lift{from{transform:translateY(34px);opacity:0}}@keyframes idle{50%{transform:scale(1.018,.982)}}@keyframes rain{to{transform:translate(-15px,56px)}}
+/* màn con: cả trang trượt vào, rồi Miu và các ô nối nhau hiện lên */
+.full .greet>img{animation:hopin .5s .12s backwards cubic-bezier(.3,1.45,.5,1)}.full .week button:not(.ok),.full .step:not(.now),.full .card{animation:lift .36s calc(.1s + var(--k,0)*45ms) backwards cubic-bezier(.3,1.35,.5,1)}.full :nth-child(2){--k:1}.full :nth-child(3){--k:2}.full :nth-child(4){--k:3}.full :nth-child(5){--k:4}.full :nth-child(6){--k:5}.full :nth-child(7){--k:6}
+.end~.fx{z-index:21}

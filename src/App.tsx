@@ -26,7 +26,7 @@ const TABS: { id: Tab; name: string; icon: string; need?: Feature }[] = [{ id: '
 const ICONS: Record<Feature, string> = { hint: 'nut-den', gifts: 'ic-lich', room: 'ic-phong', shop: 'ic-tiem', map: 'ic-ban-do', magnet: 'nut-hut', tasks: 'ic-viec', pass: 'ic-mua', pig: 'hero-heo' }
 
 function Got({ bag, onDone }: { bag: Bag; onDone(): void }) {
-  return <div className={`got ${useNext()}`} role="dialog" aria-modal="true" aria-label="Phần thưởng" onClick={onDone}><i className="rays" /><b>Nhận được!</b>{Object.keys(bag).length ? <Bagful bag={bag} /> : <img src={pic('sao')} alt="" />}<button className="pill la big" autoFocus>Tuyệt quá</button></div>
+  return <div className={`got ${useNext()}`} role="dialog" aria-modal="true" aria-label="Phần thưởng" onClick={onDone}><i className="rays" /><div className="got-in"><b>Nhận được!</b>{Object.keys(bag).length ? <Bagful bag={bag} /> : <img src={pic('sao')} alt="" />}<button className="pill la big" autoFocus>Tuyệt quá</button></div></div>
 }
 
 export function App() {

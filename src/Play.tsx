@@ -122,7 +122,8 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
     if (game.status === 'playing') return
     const o = setTimeout(() => { if (game.status === 'won') stage.current?.overview() }, 1900)
     const t = setTimeout(() => (game.status === 'won' ? party() : wobble(tray.current, JOLT, 500)), game.status === 'won' ? 1700 : FLIGHT + 250)
-    return () => { clearTimeout(t); clearTimeout(o) }
+    const u = setTimeout(() => { if (game.status === 'won') party() }, 3300) // pháo giấy lần nữa khi ba sao vừa đủ
+    return () => { clearTimeout(t); clearTimeout(o); clearTimeout(u) }
   }, [game.status])
   // đợi đồ rơi xong và camera vào chỗ rồi bàn tay mới hiện
   useEffect(() => { setReady(false); setTitle(true); const t = setTimeout(() => setReady(true), 2000), u = setTimeout(() => setTitle(false), 1900); return () => { clearTimeout(t); clearTimeout(u) } }, [game.board])
@@ -346,7 +347,7 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
 
     {game.status === 'won' && <End kind="win" art={place.art} title={level === LEVELS.length - 1 ? 'Về tới nhà rồi!' : 'Gọn gàng rồi!'} wait={2400}
       crown={<div className="crown">{[2, 1, 3].map((i) => <span key={i} className={`s${i}`}><img src={pic('sao-mo')} alt="" />{i <= (prize?.stars ?? 3) && <img className="on" src={pic('sao')} alt="" />}</span>)}</div>}>
-      <ul className="facts"><li><b>{game.board.items.length}</b>món đã cất</li><li><b>{time2(s.secs)}</b>thời gian</li><li><b>{total}</b>thùng đầy</li></ul>
+      <ul className="facts"><li><b>{game.board.items.length}</b>món đồ</li><li><b>{time2(s.secs)}</b>thời gian</li><li><b>{total}</b>thùng đầy</li></ul>
       {meta.streak > 1 && <div className="flame"><Flame />Chuỗi thắng {meta.streak}</div>}
       {prize && <Bagful bag={{ coins: prize.coins }} xp={prize.xp} />}
       {!s.ad && prize && <button className="pill vang big" onClick={() => onAd(() => { setS((v) => ({ ...v, ad: true })); setMeta((m) => ({ ...m, coins: m.coins + prize.coins })); setPrize({ ...prize, coins: prize.coins * 2 }) })}>{!meta.noAds && <Sign n="phim" />}<span className="twice">Nhân đôi xu{!meta.noAds && <small>Xem một quảng cáo</small>}</span><Coin n={prize.coins * 2} /></button>}
