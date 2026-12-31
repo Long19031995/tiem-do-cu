@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { pic, ROOMS, SPRITES, THUMBS } from './art'
+import { pic, ROOMS, THUMBS } from './art'
 import { Bagful, Coin, Face, Fill, Icon, Sign } from './bits'
 import { Badge, Cta, deals, dong, Offer } from './Offer'
-import { Miu } from './Miu'
+import { Decor, Miu } from './Miu'
 import { KINDS } from './engine/kinds'
 import { LEVELS } from './engine/levels'
 import { opened } from './engine/unlock'
@@ -20,10 +20,8 @@ const Page = ({ title, tone, onScroll, children }: { title: string; tone: keyof 
 /** Phòng khách nhà Miu với những món đã bày. Mèo đứng trên thảm, đội mũ đang chọn. */
 export const MiuRoom = ({ meta, show, cat = true }: { meta: Meta; show?: number; cat?: boolean }) => <svg className="miu-room" viewBox="0 -520 756 1710" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
   <image href={ROOMS('khach')} y={-520} width={756} height={1710} />
-  {HOME.map((c, i) => { const n = meta.home[i], k = n ? KINDS[c.picks[n - 1]] : null
-    return k ? <g key={i} className="decor"><ellipse cx={c.x} cy={c.y - 5} rx={k.w * 0.46} ry={k.w * 0.15} fill="#6b3a2a" opacity=".26" /><image href={SPRITES[c.picks[n - 1]]} x={c.x - k.w * 0.6} y={c.y - k.h * 1.2} width={k.w * 1.2} height={k.h * 1.2} /></g>
-      : show === i ? <g key={i} className="spot"><ellipse cx={c.x} cy={c.y - 6} rx="46" ry="24" /></g> : null })}
-  {cat && <g className="decor"><ellipse cx="392" cy="1090" rx="96" ry="26" fill="#6b3a2a" opacity=".26" /><g transform="translate(272 858) scale(.304)"><Miu hat={meta.hat} id={show === undefined && cat ? 'miu' : 'miu2'} /></g></g>}
+  <Decor home={meta.home} />{show !== undefined && !meta.home[show] && <g className="spot"><ellipse cx={HOME[show].x} cy={HOME[show].y - 6} rx="46" ry="24" /></g>}
+  {cat && <g className="decor"><ellipse cx="392" cy="1090" rx="96" ry="26" fill="#6b3a2a" opacity=".26" /><g transform="translate(272 858) scale(.304)"><Miu hat={meta.hat} /></g></g>}
 </svg>
 
 export function HomePage({ meta, set, onGot, onPoor }: { meta: Meta; set: Set; onGot(b: Bag): void; onPoor(): void }) {

@@ -29,7 +29,7 @@ export function Story({ onDone, again }: { onDone(): void; /** xem lại từ m�
 export function Hello({ place, lines, hat, onDone }: { place: string; hat: string; lines: [who: 'miu' | 'ba', line: string][]; onDone(): void }) {
   const [n, setN] = useState(0), [who, line] = lines[n], next = () => (n < lines.length - 1 ? setN(n + 1) : onDone())
   return <div className="talk" role="dialog" aria-modal="true" aria-label={place} onClick={next}>
-    {who === 'miu' ? <svg className="who miu" key={`h${n}`} viewBox="0 -330 776 1114" aria-hidden="true"><Miu hat={hat} id="noi" /></svg> : <img className="who ba" key={`h${n}`} src={pic(place === 'Thành phố trên mây' ? 'ba-chao' : 'ba-thu')} alt="" />}
+    {who === 'miu' ? <svg className="who miu" key={`h${n}`} viewBox="0 -120 776 904" aria-hidden="true"><Miu hat={hat} /></svg> : <img className="who ba" key={`h${n}`} src={pic(place === 'Thành phố trên mây' ? 'ba-chao' : 'ba-thu')} alt="" />}
     <button className="bubble" key={n} autoFocus><b>{who === 'miu' ? 'Miu' : place === 'Thành phố trên mây' ? 'Bà' : 'Thư của bà'}</b>{line}<small>Chạm để tiếp</small></button>
   </div>
 }

@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { pic, SPRITES } from './art'
-import { Bagful, Coin, Face, Flame, Sign, Switches } from './bits'
+import { pic } from './art'
+import { Bagful, Coin, Face, Sign, Switches } from './bits'
 import { LEVELS } from './engine/levels'
 import { buy, current, giftReady, HOME, inside, placed, PACKS, refresh, start, waiting, win, type Bag, type Meta } from './engine/meta'
 import { met, news, opened, opensAt, veteran, type Feature } from './engine/unlock'
 import { WORLDS } from './engine/worlds'
 import { calm, motionOf, party, setMotion, sparkle } from './fx'
 import { Install } from './Install'
-import { GiftPage, HomePage, LandPage, MapPage, MiuRoom, PassPage, ShopPage, TaskPage, TicketPage } from './Pages'
+import { GiftPage, HomePage, LandPage, MapPage, PassPage, ShopPage, TaskPage, TicketPage } from './Pages'
 import { Badge, deals, dong, heroOf } from './Offer'
+import { House } from './Miu'
 import { Panel, useNext } from './Panel'
 import { fresh, Play, RUN, type Run } from './Play'
 import { play } from './sound'
@@ -78,17 +79,22 @@ export function App() {
     {run ? <Play key={run.level} initial={run} meta={meta} setMeta={setMeta} busy={!!(hello || cart || got || ad || sub || shown)} onHome={home} onNext={next} onBuy={setCart} onShop={toShop} onAd={watch}
       onWon={(r) => setMeta((m) => win(m, { level: r.level, rescues: r.game.rescues, items: r.game.board.items.length, bins: r.game.done.length, hard: LEVELS[r.level].hard }))} />
     : <main className={`lobby on-${tab}`}>
-      <div className="view"><MiuRoom meta={meta} /></div>
+      {tab === 'home' && <img className="garden" src={pic('vuon')} alt="" />}
       <div className="top">{purse}<button className="round" aria-label="Cài đặt" onClick={() => { setSure(false); setSet(true) }}><Face n="cai" /></button></div>
       {tab === 'home' && <div className="front">
-        <h1 className="logo"><img src={pic('logo')} alt="Mèo Dọn Nhà" /></h1>
-        {deals(meta).filter((id) => id === 'start' || id === 'pig').slice(0, 1).map((id) => <button key={id} className="side left low deal" onClick={() => setCart(id)}><img src={pic(heroOf(id))} alt="" />{id === 'pig' ? 'Heo đầy' : 'Khởi hành'}<Badge meta={meta} id={id} /></button>)}
-        {!meta.premium && can('pass') && <button className={`side left vip ${deals(meta).some((id) => id === 'start' || id === 'pig') ? '' : 'low'}`} onClick={() => setSub('ticket')}><img src={pic('hero-ve')} alt="" />Vé vàng</button>}
-        {can('gifts') && <button className="side right low daily" onClick={() => setSub('gifts')}><img src={pic('ic-lich')} alt="" />Quà ngày{giftReady(meta) && <em aria-label="có quà" />}</button>}
-        {can('room') && <button className="side right room-door" onClick={() => setSub('room')}><img src={SPRITES.tulip} alt="" />Phòng {placed(meta)}/{HOME.length}{next2 && meta.coins >= next2.price && <em aria-label="đủ xu bày thêm" />}</button>}
-        {now > 0 && <button className="book" aria-label="Xem lại chuyện kể" onClick={() => setMeta((m) => ({ ...m, seen: m.seen.filter((x) => x !== 'story') }))}><img src={pic('h-sach')} alt="" /></button>}
-        {meta.streak > 1 && <div className="flame"><Flame />Chuỗi thắng {meta.streak}</div>}
-        <button className={`go ${LEVELS[now].hard ? 'hard' : ''}`} onClick={() => enter(now)}><small>{WORLDS[LEVELS[now].world].name}{LEVELS[now].hard ? ' · Màn khó' : ''}</small><b>{loadRun()?.level === now ? 'Chơi tiếp' : `Màn ${now + 1}`}</b><span>{LEVELS[now].name}</span></button>
+        {/* hai cột tính năng: trái để bán, phải để dùng. Thêm tính năng mới thì chỉ cần thêm một dòng vào cột */}
+        <div className="rail">
+          {deals(meta).filter((id) => id === 'start' || id === 'pig').slice(0, 1).map((id) => <button key={id} className="side deal" onClick={() => setCart(id)}><img src={pic(heroOf(id))} alt="" /><b>{id === 'pig' ? 'Heo đầy' : 'Ưu đãi'}</b><Badge meta={meta} id={id} /></button>)}
+          {!meta.premium && can('pass') && <button className="side vip" onClick={() => setSub('ticket')}><img src={pic('hero-ve')} alt="" /><b>Vé vàng</b></button>}
+        </div>
+        <div className="middle"><h1 className="logo"><img src={pic('logo')} alt="Mèo Dọn Nhà" /></h1><div className="plot"><House home={meta.home} hat={meta.hat} /></div></div>
+        <div className="rail">
+          {can('gifts') && <button className="side" onClick={() => setSub('gifts')} data-id="gifts"><img src={pic('ic-lich')} alt="" /><b>Quà ngày</b>{giftReady(meta) && <em aria-label="có quà" />}</button>}
+          {can('room') && <button className="side" onClick={() => setSub('room')} data-id="room"><img src={pic('ic-phong')} alt="" /><b>Phòng {placed(meta)}/{HOME.length}</b>{next2 && meta.coins >= next2.price && <em aria-label="đủ xu bày thêm" />}</button>}
+          {now > 0 && <button className="side" onClick={() => setMeta((m) => ({ ...m, seen: m.seen.filter((x) => x !== 'story') }))} data-id="story"><img src={pic('h-sach')} alt="" /><b>Chuyện</b></button>}
+        </div>
+        <button className={`go ${LEVELS[now].hard ? 'hard' : ''}`} onClick={() => enter(now)}><b>{loadRun()?.level === now ? 'Chơi tiếp' : `Màn ${now + 1}`}</b><span>{LEVELS[now].hard ? 'Màn khó · ' : ''}{LEVELS[now].name}</span>
+          {meta.streak > 1 && <i className="streak" aria-label={`Chuỗi thắng ${meta.streak}`}><img src={pic('lua')} alt="" />{meta.streak}</i>}</button>
       </div>}
       {tab === 'map' && <MapPage meta={meta} onOpen={(w) => (current(meta) >= w * 5 ? setSub(w) : say(`Xong màn ${w * 5} là tới đây!`))} />}
       {tab === 'tasks' && <TaskPage meta={meta} set={setMeta} onGot={gift} />}
