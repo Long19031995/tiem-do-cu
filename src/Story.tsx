@@ -4,7 +4,7 @@ import type { Kind } from './engine/kinds'
 
 const Thing = ({ k, x, y, s, r = 0, d = 0 }: { k: Kind; x: number; y: number; s: number; r?: number; d?: number }) => <img src={SPRITES[k]} alt="" style={{ left: `${x}%`, top: `${y}%`, width: `${s}%`, rotate: `${r}deg`, animationDelay: `${-d}s` }} />
 const PAGES: { look: string; art: ReactNode; text: string }[] = [
-  { look: 'home', art: <><img className="back" src={THUMBS('khach')} alt="" /><img className="hero" src={pic('meo-tra')} alt="" /></>, text: 'Miu sống cùng bà trong một căn nhà nhỏ. Chiều nào hai bà cháu cũng pha một ấm trà.' },
+  { look: 'home', art: <><img className="back" src={THUMBS('khach')} alt="" /><img className="hero gran" src={pic('ba-thu')} alt="" /><img className="hero small" src={pic('meo-tra')} alt="" /></>, text: 'Miu sống cùng bà trong một căn nhà nhỏ. Chiều nào hai bà cháu cũng pha một ấm trà.' },
   { look: 'letter', art: <><div className="sheet"><p>Miu ơi,<br />bà đi ngắm thế giới một chuyến.<br />Trông nhà giúp bà nhé!</p></div><Thing k="suitcase" x={8} y={60} s={34} r={-6} /><Thing k="globe" x={64} y={56} s={26} r={5} /><Thing k="hat" x={12} y={44} s={27} r={-8} /></>, text: 'Một sáng thức dậy, Miu thấy lá thư bà để trên bàn.' },
   { look: 'storm', art: <><i className="wind" /><div className="fling">{(['teapot', 'books', 'pillow', 'duck', 'clock', 'umbrella', 'bear', 'boots'] as Kind[]).map((k, i) => <Thing key={k} k={k} x={[8, 62, 34, 76, 4, 52, 28, 70][i]} y={[10, 8, 28, 34, 44, 54, 66, 72][i]} s={[24, 22, 26, 15, 18, 25, 24, 20][i]} r={[-20, 25, 12, -30, 18, -14, 22, -18][i]} d={i * 0.4} />)}</div></>, text: 'Đêm đó, một cơn gió lốc ùa qua cửa sổ, cuốn đồ đạc bay khắp mười vùng đất!' },
   { look: 'go', art: <><img className="back" src={pic('phong-vuon-a')} alt="" /><img className="hero" src={pic('meo-chao')} alt="" /></>, text: 'Miu cầm chổi lên: dọn gọn từng nơi, nhặt lại từng món, rồi đi tìm bà.' },
@@ -26,7 +26,7 @@ export function Story({ onDone }: { onDone(): void }) {
 export function Hello({ place, lines, onDone }: { place: string; lines: [who: 'miu' | 'ba', line: string][]; onDone(): void }) {
   const [n, setN] = useState(0), [who, line] = lines[n], next = () => (n < lines.length - 1 ? setN(n + 1) : onDone())
   return <div className="talk" role="dialog" aria-modal="true" aria-label={place} onClick={next}>
-    <img className={who} key={`h${n}`} src={pic(who === 'miu' ? 'meo-chao' : 'meo-tra')} alt="" />
-    <button className="bubble" key={n} autoFocus><b>{who === 'miu' ? 'Miu' : 'Thư của bà'}</b>{line}<small>Chạm để tiếp</small></button>
+    <img className={who} key={`h${n}`} src={pic(who === 'miu' ? 'meo-chao' : place === 'Thành phố trên mây' ? 'ba-chao' : 'ba-thu')} alt="" />
+    <button className="bubble" key={n} autoFocus><b>{who === 'miu' ? 'Miu' : place === 'Thành phố trên mây' ? 'Bà' : 'Thư của bà'}</b>{line}<small>Chạm để tiếp</small></button>
   </div>
 }

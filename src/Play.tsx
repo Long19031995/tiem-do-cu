@@ -366,7 +366,7 @@ export function Play({ initial, meta, setMeta, onWon, onHome, onNext, onBuy, onS
       <div className="scene rain"><img className="photo" src={THUMBS(place.art)} alt="" /><img className="cat sway" src={pic('meo-buon')} alt="" /></div>
       <div className="bar wide"><i style={{ width: `${(100 * game.done.length) / total}%` }} /><span>{game.done.length}/{total} thùng</span></div>
       {meta.streak > 0 ? <><div className="flame"><Glyph d={FLAME} />Sắp mất chuỗi thắng {meta.streak}</div><button className="pill cam" onClick={() => giveUp(() => begin(level, s.seed + 1), true)}>Giữ chuỗi, thử lại <Coin n={PRICE.streak} /></button></> : <p>Thử lại nhé, đồ sẽ được xếp kiểu khác.</p>}
-      {pity(meta, level) && <div className="note-gift"><img src={pic('meo-tra')} alt="" /><span>Bà gửi Miu một nam châm cho lần thử tới!</span></div>}
+      {pity(meta, level) && <div className="note-gift"><img src={pic('ba-chao')} alt="" /><span>Bà gửi Miu một nam châm cho lần thử tới!</span></div>}
       <button className="pill la big" onClick={() => giveUp(() => begin(level, s.seed + 1))}>Thử lại</button>
       <div className="two"><button className="pill bien" onClick={() => setQuit(false)}>Quay lại</button><button className="pill bien" onClick={() => giveUp(() => { localStorage.removeItem(RUN); onHome() })}>Màn chính</button></div>
     </Panel>}
