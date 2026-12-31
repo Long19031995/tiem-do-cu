@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { pic, SPRITES } from './art'
-import { Bagful, Coin, FLAME, Glyph, Switches } from './bits'
+import { Bagful, Coin, Face, Flame, Switches } from './bits'
 import { LEVELS } from './engine/levels'
 import { buy, current, giftReady, HOME, inside, onSale, placed, PACKS, refresh, start, waiting, win, type Bag, type Meta } from './engine/meta'
 import { WORLDS } from './engine/worlds'
@@ -52,13 +52,13 @@ export function App() {
       onWon={(r) => setMeta((m) => win(m, { level: r.level, rescues: r.game.rescues, items: r.game.board.items.length, bins: r.game.done.length, hard: LEVELS[r.level].hard }))} />
     : <main className={`lobby on-${tab}`}>
       {tab !== 'deco' && <div className="view"><MiuRoom meta={meta} /></div>}
-      <div className="top">{purse}<button className="round" aria-label="Cài đặt" onClick={() => setSet(true)}><Glyph d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5" /></button></div>
+      <div className="top">{purse}<button className="round" aria-label="Cài đặt" onClick={() => setSet(true)}><Face n="cai" /></button></div>
       {tab === 'home' && <div className="front">
-        <h1 className="logo"><span>Mèo</span><span>Dọn Nhà</span></h1>
-        <button className="side left low" onClick={() => setTab('deco')}><img src={SPRITES.lamp} alt="" />Phòng {placed(meta)}/{HOME.length}{next2 && meta.coins >= next2.price && <em>!</em>}</button>
+        <h1 className="logo"><img src={pic('logo')} alt="Mèo Dọn Nhà" /></h1>
+        <button className="side left low" onClick={() => setTab('deco')}><img src={pic('ic-phong')} alt="" />Phòng {placed(meta)}/{HOME.length}{next2 && meta.coins >= next2.price && <em>!</em>}</button>
         {onSale(meta, 'start') && <button className="side left" onClick={() => setCart('start')}><img src={pic('ruong')} alt="" />Khởi hành</button>}
         <button className="side right" onClick={() => setMeta((m) => ({ ...m, seen: m.seen.filter((x) => x !== 'story') }))}><img src={SPRITES.books} alt="" />Chuyện kể</button>
-        {meta.streak > 1 && <div className="flame"><Glyph d={FLAME} />Chuỗi thắng {meta.streak}</div>}
+        {meta.streak > 1 && <div className="flame"><Flame />Chuỗi thắng {meta.streak}</div>}
         <button className={`go ${LEVELS[now].hard ? 'hard' : ''}`} onClick={() => enter(now)}><small>{WORLDS[LEVELS[now].world].name}{LEVELS[now].hard ? ' · Màn khó' : ''}</small><b>{loadRun()?.level === now ? 'Chơi tiếp' : `Màn ${now + 1}`}</b><span>{LEVELS[now].name}</span></button>
       </div>}
       {tab === 'deco' && <HomePage meta={meta} set={setMeta} onGot={gift} onPoor={() => setTab('shop')} />}
@@ -66,16 +66,16 @@ export function App() {
       {tab === 'tasks' && <TaskPage meta={meta} set={setMeta} onGot={gift} />}
       {tab === 'pass' && <PassPage meta={meta} set={setMeta} onGot={gift} onBuy={setCart} />}
       {tab === 'shop' && <ShopPage meta={meta} set={setMeta} onGot={gift} onBuy={setCart} />}
-      <nav className="tabs" aria-label="Các mục">{([['shop', 'Tiệm', SPRITES.gift, 0], ['tasks', 'Việc', SPRITES.clock, red.tasks + +giftReady(meta)], ['home', 'Nhà', pic('meo-chao'), 0], ['pass', 'Mùa', pic('sao'), red.pass], ['map', 'Bản đồ', SPRITES.globe, 0]] as [Tab, string, string, number][]).map(([id, name, img, n]) =>
+      <nav className="tabs" aria-label="Các mục">{([['shop', 'Tiệm', pic('ic-tiem'), 0], ['tasks', 'Việc', pic('ic-viec'), red.tasks + +giftReady(meta)], ['home', 'Nhà', pic('ic-nha'), 0], ['pass', 'Mùa', pic('ic-mua'), red.pass], ['map', 'Bản đồ', pic('ic-ban-do'), 0]] as [Tab, string, string, number][]).map(([id, name, img, n]) =>
         <button key={id} className={id} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}><span><img src={img} alt="" /></span>{name}{n > 0 && <em aria-label={`${n} quà chờ nhận`}>{n}</em>}</button>)}</nav>
     </main>}
 
-    {shop && <div className="over"><div className="top">{purse}<button className="round close-page" aria-label="Đóng cửa hàng" onClick={() => setShop(false)}><Glyph d="M7 7l10 10M17 7L7 17" /></button></div><ShopPage meta={meta} set={setMeta} onGot={gift} onBuy={setCart} /></div>}
+    {shop && <div className="over"><div className="top">{purse}<button className="round close-page" aria-label="Đóng cửa hàng" onClick={() => setShop(false)}><Face n="dong" /></button></div><ShopPage meta={meta} set={setMeta} onGot={gift} onBuy={setCart} /></div>}
     {hello && <Hello place={WORLDS[world].name} lines={WORLDS[world].hello} onDone={() => saw(`w${world}`)} />}
     {set && <Panel tone="la" band="vang" title="Cài đặt" onClose={() => setSet(false)} crown={<img className="cat tea" src={pic('meo-tra')} alt="" />}>
       <Switches meta={meta} setMeta={setMeta} /><button className="pill la big" onClick={() => setSet(false)}>Xong</button><div className="two"><Install /></div></Panel>}
     {cart && <Panel tone="la" band="bien" title={PACKS[cart].name} onClose={() => setCart(null)}>
-      <div className="scene day sale"><img className="cat jump" src={pic(PACKS[cart].premium ? 'meo-vui' : 'ruong')} alt="" /></div>
+      <div className="scene day sale"><img className="cat jump" src={pic(PACKS[cart].premium ? 'meo-vui' : cart === 'pig' ? 'ic-heo' : cart === 'noads' ? 'meo-tra' : /^c\d/.test(cart) ? `ic-xu${cart[1]}` : 'ruong')} alt="" /></div>
       {PACKS[cart].premium ? <p>Mở cả hàng quà vàng của mùa này, nhận bù luôn các bậc đã qua.</p> : PACKS[cart].noAds && <p>Mọi phần thưởng cần xem quảng cáo đều nhận ngay.</p>}
       {Object.keys(inside(meta, cart)).length > 0 && <Bagful bag={inside(meta, cart)} />}
       <button className="pill la big" onClick={pay}>{dong(PACKS[cart].price)}</button><small>Bản thử: không trừ tiền thật.</small></Panel>}

@@ -135,7 +135,7 @@ export function decorate(m: Meta, i: number, pick: number): { meta: Meta; gift: 
   const home = HOME.map((_, k) => (k === i ? pick : m.home[k] ?? 0)), next = { ...m, home, coins: m.coins - cost }, g = HOME_GIFTS[m.homeGifts]
   return g && placed(next) >= g.at ? { meta: give({ ...next, homeGifts: m.homeGifts + 1 }, g.bag), gift: g.bag } : { meta: next, gift: null }
 }
-export const HATS: { kind: Kind; name: string; price: number }[] = [{ kind: 'hat', name: 'Mũ cói', price: 250 }, { kind: 'nonla', name: 'Nón lá', price: 350 }, { kind: 'witchhat', name: 'Mũ phù thuỷ', price: 500 }, { kind: 'pot', name: 'Nồi đội đầu', price: 700 }]
+export const HATS: { kind: Kind; name: string; price: number }[] = [{ kind: 'hat', name: 'Mũ cói', price: 250 }, { kind: 'nonla', name: 'Nón lá', price: 350 }, { kind: 'witchhat', name: 'Mũ phép', price: 500 }, { kind: 'pot', name: 'Cái nồi', price: 700 }]
 /** đội, bỏ ra, hoặc mua rồi đội luôn */
 export function wear(m: Meta, kind: string): Meta | null {
   if (m.hat === kind) return { ...m, hat: '' }
