@@ -112,4 +112,4 @@ export const SOUNDS = Object.keys(RECIPES) as Sound[]
 export const render = (n: Sound): Wave => { const [loud, f] = RECIPES[n]; return fit(f(), loud) }
 
 /** đuôi vang nhỏ như trong phòng */
-export const echo = (): Wave => { const r = seeded(99); let v = 0; return make(1.3, (t) => { v += 0.35 * (r() - v); return v * Math.exp(-4.5 * t) }) }
+export const echo = (rate = RATE): Wave => { const r = seeded(99), out = new Float32Array(Math.round(1.3 * rate)); let v = 0; for (let i = 0; i < out.length; i++) { v += 0.35 * (r() - v); out[i] = v * Math.exp((-4.5 * i) / rate) } return out }

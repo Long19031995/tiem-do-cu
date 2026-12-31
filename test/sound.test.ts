@@ -25,6 +25,7 @@ describe('tiếng động', () => {
   })
   it('im lặng thì vẫn im lặng', () => expect(peak(fit(new Float32Array(100), 0.2))).toBe(0))
   it('đuôi vang tắt dần', () => { const w = echo(); expect(peak(w.slice(-2000))).toBeLessThan(peak(w) * 0.05) })
+  it('đuôi vang dài như nhau ở mọi tần số loa', () => { for (const r of [24000, 44100, 48000]) expect(echo(r).length / r).toBeCloseTo(1.3, 2) })
   it('nhạc cụ đúng cao độ', () => {
     for (const t of ['box', 'marimba', 'guitar'] as Tool[]) { // so khớp với chính nó lệch một chu kỳ
       const w = TOOLS[t](60), n = 8000, score = (lag: number) => { let s = 0; for (let i = 2000; i < n; i++) s += w[i] * w[i + lag]; return s }
