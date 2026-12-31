@@ -74,9 +74,9 @@ export function App() {
 
     {shop && <div className="over"><div className="top">{purse}<button className="round close-page" aria-label="Đóng cửa hàng" onClick={() => setShop(false)}><Face n="dong" /></button></div><ShopPage meta={meta} set={setMeta} onGot={gift} onBuy={setCart} /></div>}
     {hello && <Hello place={WORLDS[world].name} lines={WORLDS[world].hello} onDone={() => saw(`w${world}`)} />}
-    {set && <Panel tone="la" band="vang" title="Cài đặt" onClose={() => setSet(false)} crown={<img className="cat tea" src={pic('meo-tra')} alt="" />}>
+    {set && <Panel tone="la" frame="so" band="vang" title="Cài đặt" onClose={() => setSet(false)} crown={<img className="cat tea" src={pic('meo-tra')} alt="" />}>
       <Switches meta={meta} setMeta={setMeta} /><button className="pill la big" onClick={() => setSet(false)}>Xong</button><div className="two"><Install /></div></Panel>}
-    {cart && <Panel tone={PACKS[cart].premium ? 'tim' : 'vang'} band={PACKS[cart].premium ? 'vang' : 'do'} title={PACKS[cart].name} rays onClose={() => setCart(null)}>
+    {cart && <Panel tone={PACKS[cart].premium ? 'tim' : 'vang'} frame={PACKS[cart].premium ? 'vua' : 'qua'} band={PACKS[cart].premium ? 'vang' : 'do'} title={PACKS[cart].name} rays onClose={() => setCart(null)}>
       <div className={`scene sale ${PACKS[cart].premium ? 'vip' : ''}`}><i className="rays" /><img className="cat jump" src={pic(heroOf(cart))} alt="" /><Badge meta={meta} id={cart} /></div>
       {PACKS[cart].premium ? <><p>Mở {TIERS.length} phần quà vàng của mùa này{tier(meta) > 0 ? `, nhận bù luôn ${tier(meta)} bậc đã qua` : ''}.</p><span className="loot"><Bagful bag={PASS_BAG} /></span></> : <>{PACKS[cart].noAds && <p>Mọi phần thưởng cần xem quảng cáo đều nhận ngay.</p>}<span className="loot"><Bagful bag={inside(meta, cart)} /></span></>}
       <button className={`pill ${PACKS[cart].premium ? 'vang' : 'luc'} big`} onClick={pay}>{dong(PACKS[cart].price)}</button><small>Bản thử: không trừ tiền thật.</small></Panel>}

@@ -6,8 +6,12 @@ import { motionOf } from './fx'
 /** Những mẩu giao diện dùng ở nhiều màn hình. */
 /** nút tròn và biểu tượng, hình ở src/art/nut-*.webp */
 export const Face = ({ n }: { n: 'cai' | 'nghi' | 'dong' | 'dung' | 'den' | 'hut' | 'lui' | 'khoa' }) => <img className="face" src={pic(`nut-${n}`)} alt="" draggable={false} />
+/** hình nhỏ ở đầu nút, nói nút làm gì trước khi kịp đọc chữ */
+export const Sign = ({ n }: { n: 'choi' | 'nha' | 'lai' | 'phim' | 'lui' | 'tron' | 'qua' | 'may' }) => <img className="bt" src={pic(`bt-${n}`)} alt="" />
 export const Flame = () => <img src={pic('lua')} alt="" />
 export const Icon = ({ kind }: { kind: Kind }) => <img className="icon" src={SPRITES[kind]} alt="" draggable={false} />
+/** Thanh tiến độ: ruột lấn 10px vào mỗi đầu viền, nên cộng dần tới 20px để 100% là đầy khít, 0% là trống. */
+export const Fill = ({ p }: { p: number }) => { const v = Math.min(100, Math.max(0, p)); return <i style={{ width: `calc(${v}% + ${v / 5}px)`, opacity: v ? 1 : 0 }} /> }
 export const Coin = ({ n }: { n?: number }) => <span className="coin"><i aria-hidden="true" />{n !== undefined && <b>{n.toLocaleString('vi-VN')}</b>}<span className="unseen"> xu</span></span>
 
 /** phần thưởng: xu, gợi ý, rương, điểm mùa */

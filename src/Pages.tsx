@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { pic, ROOMS, SPRITES, THUMBS } from './art'
-import { Bagful, Coin, Face, Icon } from './bits'
+import { Bagful, Coin, Face, Fill, Icon, Sign } from './bits'
 import { Badge, Cta, deals, Offer } from './Offer'
 import { KINDS } from './engine/kinds'
 import { LEVELS } from './engine/levels'
@@ -65,9 +65,9 @@ export function MapPage({ meta, onPlay }: { meta: Meta; onPlay(level: number): v
 export const TaskPage = ({ meta, set, onGot }: { meta: Meta; set: Set; onGot(b: Bag): void }) => <Page title="Việc hôm nay" tone="p-task">
   <Gifts meta={meta} set={set} onGot={onGot} />
   {meta.tasks.map((t) => { const d = TASKS[t.id]; return <article key={t.id} className={`task ${t.claimed ? 'done' : taskReady(t) ? 'ready' : ''}`}>
-    <h3>{d.text}</h3><div className="bar wide"><i style={{ width: `${(100 * t.have) / d.need}%` }} /><span>{t.have}/{d.need}</span></div>
+    <h3>{d.text}</h3><div className="bar wide"><Fill p={(100 * t.have) / d.need} /><span>{t.have}/{d.need}</span></div>
     <Bagful bag={d.bag} xp={TASK_XP} small />
-    <button className={`pill ${taskReady(t) ? 'la' : 'xam'}`} disabled={!taskReady(t)} onClick={() => { set((m) => claimTask(m, t.id)); onGot(d.bag) }}>{t.claimed ? 'Đã nhận' : taskReady(t) ? 'Nhận' : 'Đang làm'}</button>
+    <button className={`pill ${taskReady(t) ? 'la' : 'xam'}`} disabled={!taskReady(t)} onClick={() => { set((m) => claimTask(m, t.id)); onGot(d.bag) }}>{t.claimed ? 'Đã nhận' : taskReady(t) ? <><Sign n="qua" />Nhận</> : 'Đang làm'}</button>
   </article> })}</Page>
 
 export function PassPage({ meta, set, onGot, onBuy }: { meta: Meta; set: Set; onGot(b: Bag): void; onBuy(id: string): void }) {
@@ -77,7 +77,7 @@ export function PassPage({ meta, set, onGot, onBuy }: { meta: Meta; set: Set; on
     return <button className={`gift ${side} ${got ? 'took' : ok ? 'ok' : ''}`} disabled={!ok} aria-label={`Bậc ${n + 1}, ${side === 'free' ? 'hàng thường' : 'hàng vàng'}${got ? ', đã nhận' : ok ? ', nhận được' : ''}`} onClick={() => { set((m) => claimTier(m, n, side)); onGot(bag) }}>
       <Bagful bag={bag} small />{got ? <Face n="dung" /> : side === 'paid' && !meta.premium ? <Face n="khoa" /> : null}</button> }
   return <><Page title="Mùa Gió Lốc" tone="p-pass" onScroll={(y) => setDeep(y > 320)}>
-    <div className="season"><b className="level">{t}</b><div><b>Bậc {t}/{TIERS.length}</b><div className="bar wide"><i style={{ width: `${t === TIERS.length ? 100 : (100 * (meta.xp % TIER_XP)) / TIER_XP}%` }} /><span>{t === TIERS.length ? 'Đủ bậc' : `${meta.xp % TIER_XP}/${TIER_XP}`}</span></div></div><img src={pic('sao')} alt="" /></div>
+    <div className="season"><b className="level">{t}</b><div><b>Bậc {t}/{TIERS.length}</b><div className="bar wide"><Fill p={t === TIERS.length ? 100 : (100 * (meta.xp % TIER_XP)) / TIER_XP} /><span>{t === TIERS.length ? 'Đủ bậc' : `${meta.xp % TIER_XP}/${TIER_XP}`}</span></div></div><img src={pic('sao')} alt="" /></div>
     {!meta.premium && <Offer id="pass" meta={meta} onBuy={onBuy} />}
     <div className="heads"><span>Thường</span><span><img src={pic('ic-mua')} alt="" />Vé vàng</span></div>
     <div className="tiers" ref={box}>{TIERS.map((_, n) => <div key={n} className={`tier ${n < t ? 'in' : ''} ${n % 5 === 4 ? 'big' : ''} ${n === TIERS.length - 1 ? 'last' : ''}`}>{cell(n, 'free')}<b>{n + 1}</b>{cell(n, 'paid')}</div>)}</div>
@@ -93,6 +93,6 @@ export const ShopPage = ({ meta, set, onGot, onBuy }: { meta: Meta; set: Set; on
       <img src={pic(`ic-xu${id[1]}`)} alt="" /><b>{PACKS[id].bag.coins!.toLocaleString('vi-VN')}{id === best && <small>Lợi nhất</small>}</b><Badge meta={meta} id={id} /><Cta id={id} /></button>)}
     <h3 className="sub">Đổi xu lấy đồ giúp sức</h3>
     <div className="goods">{SWAPS.map((w, n) => <button key={n} disabled={meta.coins < w.coins} aria-label={`Đổi ${w.coins} xu`} onClick={() => { set((m) => swap(m, n) ?? m); onGot(w.bag) }}><span className="loot"><Bagful bag={w.bag} /></span><i className="tag"><Coin n={w.coins} /></i></button>)}</div>
-    {!onSale(meta, 'pig') && <article className="row pig"><img src={pic('ic-heo')} alt="" /><div><b>Heo đất</b><div className="bar wide"><i style={{ width: `${(100 * meta.pig) / PIG.min}%` }} /><span>{meta.pig}/{PIG.min}</span></div></div><small>Thắng màn là heo thêm xu</small></article>}
+    {!onSale(meta, 'pig') && <article className="row pig"><img src={pic('ic-heo')} alt="" /><div><b>Heo đất</b><div className="bar wide"><Fill p={(100 * meta.pig) / PIG.min} /><span>{meta.pig}/{PIG.min}</span></div></div><small>Thắng màn là heo thêm xu</small></article>}
     <p className="note">Bản thử: bấm mua sẽ nhận đồ ngay, không trừ tiền thật.</p>
   </Page> }

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { pic, SPRITES, THUMBS } from './art'
+import { Sign } from './bits'
 import type { Kind } from './engine/kinds'
 
 const Thing = ({ k, x, y, s, r = 0, d = 0 }: { k: Kind; x: number; y: number; s: number; r?: number; d?: number }) => <img src={SPRITES[k]} alt="" style={{ left: `${x}%`, top: `${y}%`, width: `${s}%`, rotate: `${r}deg`, animationDelay: `${-d}s` }} />
@@ -17,7 +18,7 @@ export function Story({ onDone }: { onDone(): void }) {
     <div className={`frame ${p.look}`} key={n}>{p.art}</div>
     <p key={`t${n}`} aria-live="polite">{p.text}</p>
     <div className="dots" aria-hidden="true">{PAGES.map((_, i) => <i key={i} className={i === n ? 'on' : ''} />)}</div>
-    <button className="pill la big" onClick={(e) => { e.stopPropagation(); next() }}>{n < PAGES.length - 1 ? 'Tiếp' : 'Bắt đầu dọn!'}</button>
+    <button className="pill la big" onClick={(e) => { e.stopPropagation(); next() }}><Sign n="choi" />{n < PAGES.length - 1 ? 'Tiếp' : 'Bắt đầu dọn!'}</button>
     {n < PAGES.length - 1 && <button className="text light" onClick={(e) => { e.stopPropagation(); onDone() }}>Bỏ qua</button>}
   </div>
 }
